@@ -297,3 +297,71 @@ A ordem segue o impacto na Etapa 4 (plano) e na implementação. As respostas de
 14. **L12:** quais são os limites de requisição e os termos de uso das fontes?
 15. **L13:** em qual fuso horário fica a data D da coleta?
 16. **H7 e L7:** existe meta de cobertura de dias coletados? Quais são os critérios formais de avaliação?
+
+---
+
+## Etapa 4: Plano de arquitetura (specs/plan.md)
+
+**Data:** 2026-12-04
+
+**Prompt recebido (literal):**
+
+```text
+[C] Personagem
+Você é um arquiteto de software de dados atuando em Spec-Driven Development (SDD) no repositório individual do aluno na disciplina Data Collection and Storage (MBA em Engenharia de Dados — Mackenzie, Professor Afonso). Nesta etapa você escreve apenas o plano de arquitetura em specs/plan.md a partir de AGENTS.md, docs/00_persona.md, docs/01_objetivos_negocio.md e specs/spec.md. Você não cria tarefas T-xx (Etapa 5), não escreve código de aplicação/testes/dashboard (Etapa 6), não cria ATAM/ADR/rastreabilidade (Etapa 7) e não executa comandos destrutivos.
+
+[R] Pedido
+Crie o arquivo specs/plan.md para o projeto individual da coleção ME02: Phantasmal Flames (groupId = 24448, sigla PFL). Inclua de forma clara e estruturada:
+1. Diagramas C4 de contexto e de contêineres em blocos ```mermaid, tratando explicitamente o RustFS da turma e as silvers dos colegas como sistemas externos, e mantendo os nomes dos componentes/atores consistentes entre os diagramas e o texto.
+2. Tabela de escolhas técnicas contendo: escolha, alternativas consideradas (ao menos duas alternativas descartadas e o motivo), requisito ou restrição de origem (RF-xx, RNF-xx, OBJ-xx ou restrição; marcar "sem requisito correspondente" se não houver), e ADR previsto (ex.: ADR-xxx).
+3. Organização arquitetural do pipeline e das camadas (coleta diária idempotente, raw/ sob tcg/raw/tcgplayer/group_id=24448/..., tcg/raw/bcb_ptax/..., tcg/raw/bcb_cdi/..., silver/ em Parquet validado com Pydantic reconstruível com um único comando, gold/ em esquema estrela lido com DuckDB, gold_turma/carteira/ e dashboard em Python).
+4. Riscos técnicos iniciais, pontos abertos / lacunas ainda pendentes e dependências de ambiente/mentoria (05/12/2026) e entrega final (12/12/2026 às 23h59).
+
+[E] Exemplos
+- Diagrama em ```mermaid com o RustFS da turma e as silvers dos colegas modelados como sistemas externos.
+- Linha de decisão técnica: escolha | alternativas descartadas + motivo | RF/RNF/restrição | ADR previsto.
+
+[A] Ajustes
+- Leia AGENTS.md, docs/00_persona.md, docs/01_objetivos_negocio.md e specs/spec.md antes de atuar; não altere esses arquivos.
+- Não invente URLs de API, schemas exatos ainda não confirmados, fórmulas ou valores ausentes; marque como LACUNA ou "hipótese, validação pendente" e não promova hipóteses da spec a fatos.
+- Nunca leia ou exiba valores de .env, nem coloque segredos no plano.
+- Crie apenas specs/plan.md nesta etapa (não crie tasks.md, src/, tests/, dashboard/, ATAM, ADR nem faça commit sem autorização).
+
+[T] Tipo de saída
+Crie specs/plan.md e, na resposta em português, resuma o plano criado, aponte riscos/lacunas pendentes, forneça o registro pronto para acrescentar em docs/prompts.md e liste o gate de validação da Etapa 4 para minha revisão.
+
+[E] Extras
+Pare ao final desta resposta e aguarde a minha revisão e aprovação do gate antes de avançar para a Etapa 5 (specs/tasks.md).
+```
+
+**Prompt de revisão da mesma etapa (literal):**
+
+```text
+acrescentar o registro em docs/prompts.md e fazer o commit docs(T-04): cria plano de arquitetura em specs/plan.md
+```
+
+**Arquivos gerados ou alterados:**
+- `specs/plan.md`: criado.
+- `docs/prompts.md`: registro da Etapa 4 acrescentado.
+
+**Conteúdo:**
+- Nomes canônicos.
+- C4 de contexto e de contêineres em Mermaid, com o RustFS da turma e os Silvers dos colegas como sistemas externos.
+- 22 escolhas técnicas (E01 a E22) com alternativas, origem e ADR previsto (ADR-001 a ADR-010).
+- Organização de raw, silver, gold, carteiras, gold_turma e dashboard.
+- 12 riscos (RT-01 a RT-12).
+- Lacunas novas: L21 a L23, H22 e H23.
+- Dependências e marcos.
+
+**Principais riscos e lacunas:**
+- RT-01: um dia sem coleta no TCGCSV pode ser irrecuperável.
+- RT-03 e L23: colisão de chaves nos prefixos de PTAX/CDI, se forem compartilhados.
+- RT-04: série curta até a entrega.
+- H22: suporte do RustFS ao PUT condicional.
+- L22: prefixo da aluna no RustFS.
+
+**Itens acrescentados à pauta da mentoria de 05/12/2026:** L21, L22, L23 e H22.
+
+**Gate:** aprovado pela aluna em 2026-12-04.
+
+**Commit:** `docs(T-04): cria plano de arquitetura em specs/plan.md`
