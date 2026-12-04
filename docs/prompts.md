@@ -206,3 +206,94 @@ aprovado, acrescente o registro da etapa em docs/prompts.md e faça o commit (do
 **Gate:** aprovado pela aluna em 2026-12-04.
 
 **Commit:** `docs(T-02): cria objetivos de negocio em docs/01_objetivos_negocio.md`
+
+---
+
+## Etapa 3: Especificação (specs/spec.md)
+
+**Data:** 2026-12-04
+
+**Prompt recebido (literal):**
+
+```text
+[C] Personagem
+Você é um analista de requisitos de sistemas de dados atuando em Spec-Driven Development (SDD) no repositório individual do aluno na disciplina Data Collection and Storage (MBA em Engenharia de Dados — Mackenzie, Professor Afonso). Nesta etapa você escreve apenas a especificação de requisitos em specs/spec.md a partir de AGENTS.md, docs/00_persona.md e docs/01_objetivos_negocio.md. Você não cria planos de arquitetura/diagramas C4 (Etapa 4), não cria tarefas T-xx (Etapa 5), não escreve código de aplicação/testes/dashboard (Etapa 6), não cria ATAM/ADR/rastreabilidade (Etapa 7) e não executa comandos destrutivos.
+
+[R] Pedido
+Crie o arquivo specs/spec.md para o projeto individual da coleção ME02: Phantasmal Flames (groupId = 24448, sigla PFL). Inclua de forma clara e estruturada:
+1. Requisitos funcionais (RF-xx), cada um vinculado a pelo menos um objetivo de negócio (OBJ-xx) e com critério de aceite verificável no formato Dado / Quando / Então (com estado inicial, ação e resultado observável que um comando ou teste possa conferir), cobrindo:
+   - Coleta diária da coleção 24448 via TCGplayer/TCGCSV, PTAX do Banco Central (API OData) e CDI do Banco Central (SGS série 12), com repetição segura e idempotência (sem sobrescrever/apagar raw/ e sem duplicar séries em reexecuções no mesmo dia);
+   - Organização das camadas em raw/ (tcg/raw/tcgplayer/group_id=24448/..., tcg/raw/bcb_ptax/..., tcg/raw/bcb_cdi/...), silver/ (Parquet validado com Pydantic, reconstruível a partir do bruto com um único comando), gold/ (esquema estrela lido com DuckDB) e gold_turma/carteira/;
+   - Conversão USD -> BRL pela PTAX (com regra para fins de semana e feriados sem boletim), separação da valorização em efeitos (carta, câmbio e cruzado), filtros de preço mínimo em dólar (US$ 1 e US$ 5) e exclusão de Code Card onde aplicável;
+   - Dashboard respondendo às 5 perguntas em BRL com alternância para USD, exibindo imagem e link do produto no TCGplayer;
+   - Simulação das 5 carteiras partindo de R$ 1.000 no D0 (selado com booster box em unidades inteiras ou fallback documentado em ADR, cesta_raras, propria com ADR prévio, dolar e cdi), considerando compra/venda, taxa de venda (parâmetro de 15% e sensibilidade sem taxa) e sobra em caixa rendendo CDI;
+   - Registro de lacunas reais da série sem inventar dados e bloqueio/documentação prévia via ADR para a carteira propria.
+2. Requisitos não funcionais (RNF-xx), cada um vinculado a OBJ-xx e com meta/critério mensurável ou explicitamente marcado como "hipótese, validação pendente" quando não houver número fechado na fonte, além da forma de medir, cobrindo confiabilidade/idempotência, reprocessamento/reconstrução, segurança/segredos (zero credenciais/segredos no Git), usabilidade/clareza de lacunas e prazos (mentoria em 05/12/2026 e entrega final em 12/12/2026 às 23h59).
+3. Matriz de rastreabilidade RF/RNF × OBJ-xx (e personas atendidas).
+
+[E] Exemplos
+- Critério de aceite em Dado / Quando / Então observável:
+  Dado que já existe uma coleta bruta gravada em raw/ para a data D e a coleção 24448
+  Quando o coletor é reexecutado no mesmo dia D
+  Então os objetos existentes em raw/ não são apagados nem sobrescritos e a série não é duplicada.
+- RNF com número ou marcação explícita: quando não houver número fechado na fonte, declarar "hipótese, validação pendente" e como medir.
+
+[A] Ajustes
+- Leia AGENTS.md, docs/00_persona.md e docs/01_objetivos_negocio.md antes de atuar; não altere docs/00_persona.md nem docs/01_objetivos_negocio.md.
+- Não invente URLs de API, schemas exatos ainda não confirmados, fórmulas não fechadas ou metas numéricas inexistentes; marque explicitamente como LACUNA ou "hipótese, validação pendente".
+- Nunca leia ou exiba valores de .env.
+- Crie apenas specs/spec.md nesta etapa (não crie plan.md, tasks.md, src/, tests/, dashboard/, ATAM, ADR nem faça commit sem autorização).
+
+[T] Tipo de saída
+Crie specs/spec.md e, na resposta em português, resuma o conteúdo criado, aponte lacunas/hipóteses críticas, forneça o registro pronto para acrescentar em docs/prompts.md e liste o gate de validação da Etapa 3 para minha revisão.
+
+[E] Extras
+Pare ao final desta resposta e aguarde a minha revisão e aprovação do gate antes de avançar para a Etapa 4 (specs/plan.md).
+```
+
+**Prompt de revisão da mesma etapa (literal):**
+
+```text
+acrescente o registro da etapa em docs/prompts.md e faça o commit (docs(T-03): cria especificacao de requisitos em specs/spec.md), levando as lacunas abertas para esclarecer na mentoria de amanhã (05/12/2026
+```
+
+**Arquivos gerados ou alterados:**
+- `specs/spec.md`: criado.
+- `docs/prompts.md`: registro da Etapa 3 e pauta da mentoria acrescentados.
+
+**Conteúdo:**
+- Glossário.
+- 19 RF (RF-01 a RF-19) com critérios Dado / Quando / Então.
+- 16 RNF (RNF-01 a RNF-16) com meta, forma de medir e origem.
+- Matrizes RF/RNF × OBJ × personas e cobertura dos objetivos.
+- Fatos (F9 a F14), Lacunas (15) e Hipóteses (14).
+
+**Gate:** aprovado pela aluna em 2026-12-04. As lacunas abertas foram levadas para a mentoria (pauta abaixo).
+
+**Commit:** `docs(T-03): cria especificacao de requisitos em specs/spec.md`
+
+### Pauta para a mentoria de 05/12/2026: lacunas e hipóteses abertas
+
+A ordem segue o impacto na Etapa 4 (plano) e na implementação. As respostas devem ser registradas depois da mentoria, atualizando a spec numa revisão própria.
+
+**Bloqueiam cálculo ou simulação**
+1. **L16:** qual campo de preço do TCGplayer é a referência (market, low, mid etc.)? Afeta RF-01, RF-09 e RF-15.
+2. **L9 e L14:** qual é a data do D0? DN é o último dia com dados ou uma data fixa? Afeta RF-15 e RF-17.
+3. **L1:** qual é o texto exato das 5 perguntas do dashboard? Afeta RF-12.
+4. **L19:** em quais perguntas entram os filtros de US$ 1 e US$ 5? Em qual data o corte é aplicado? O limite é inclusivo? Afeta RF-11.
+5. **L10:** qual é o critério da `cesta_raras` (raridade, quantidade, pesos)? Há rebalanceamento? Afeta RF-15.
+6. **L20 e L15:** como identificar a booster box e o Code Card nos dados da coleção 24448? Afeta RF-11 e RF-15.
+7. **L2:** qual é o contrato de `gold_turma/carteira/` (colunas, unidades, D0, cenários)? Afeta RF-18, que está bloqueado.
+
+**Regras a confirmar**
+8. **H12:** em dia sem boletim, usar a PTAX do último dia útil anterior? **L17:** usar a cotação de compra ou de venda, e qual boletim?
+9. **H13:** a decomposição é carta `(P1−P0)·C0`, câmbio `P0·(C1−C0)` e cruzado `(P1−P0)·(C1−C0)`?
+10. **H16 e H17, L8:** a taxa de 15% incide sobre o valor bruto da venda em DN? As carteiras `dolar` e `cdi` estão isentas? Há taxa também na compra?
+11. **H15:** a carteira `dolar` tem custo de câmbio?
+12. **L18:** qual é a unidade e a convenção de acúmulo do CDI (série 12)?
+
+**Operação e avaliação**
+13. **H2:** o TCGCSV guarda histórico, ou um dia perdido não pode ser recuperado?
+14. **L12:** quais são os limites de requisição e os termos de uso das fontes?
+15. **L13:** em qual fuso horário fica a data D da coleta?
+16. **H7 e L7:** existe meta de cobertura de dias coletados? Quais são os critérios formais de avaliação?
