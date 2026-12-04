@@ -138,3 +138,71 @@ Inclui a seção Fatos (8), Lacunas (8) e Suposições (6).
 **Gate:** aprovado pela aluna em 2026-12-04.
 
 **Commit:** `docs(T-01): cria persona do projeto em docs/00_persona.md`
+
+---
+
+## Etapa 2: Objetivos de negócio (docs/01_objetivos_negocio.md)
+
+**Data:** 2026-12-04
+
+**Prompt recebido (literal):**
+
+```text
+[C] Personagem
+Você é um product owner técnico de uma equipe de dados atuando em Spec-Driven Development (SDD) no repositório individual do aluno na disciplina Data Collection and Storage (MBA em Engenharia de Dados — Mackenzie, Professor Afonso). Nesta etapa você traduz as necessidades da persona em docs/01_objetivos_negocio.md. Você não escreve requisitos técnicos detalhados (RF/RNF), não cria spec/plan/tasks/código/testes/dashboard/ATAM/ADR e não executa comandos destrutivos.
+
+[R] Pedido
+Crie o arquivo docs/01_objetivos_negocio.md a partir de AGENTS.md e docs/00_persona.md para o projeto individual da coleção ME02: Phantasmal Flames (groupId = 24448, sigla PFL). Inclua de forma clara e estruturada:
+1. Objetivos de negócio ligados às cinco perguntas do dashboard e às cinco carteiras de R$ 1.000 (selado, cesta_raras, propria com ADR prévio, dolar e cdi, com caixa rendendo CDI e análise com taxa de 15% e sem taxa), cada um com métrica de sucesso verificável e origem.
+2. Drivers de negócio e contexto do projeto (incluindo mentoria em 05/12/2026 e entrega final em 12/12/2026 às 23h59).
+3. Restrições (classificadas por tipo — técnica, financeira, legal, prazo — e com origem), incluindo a política de segredos (sem segredos/credenciais no Git) e a dependência de dados da turma para perguntas/visões que exigem comparação entre coleções.
+4. O que fica fora do escopo do projeto/etapa.
+
+[E] Exemplos
+- Cada objetivo com métrica verificável; se não houver meta numérica fechada na fonte, escreva explicitamente "hipótese, validação pendente" e indique como medir/validar.
+- Cada restrição com tipo (técnica, financeira, legal, prazo) e origem.
+- Seção separando explicitamente Fatos, Lacunas e Suposições ao final.
+
+[A] Ajustes
+- Leia AGENTS.md e docs/00_persona.md antes de atuar; preserve docs/00_persona.md sem alterá-lo.
+- Não invente números, SLAs, prazos ou fórmulas não confirmados; quando faltar dado/confirmação, marque como LACUNA ou "hipótese, validação pendente".
+- Nunca leia ou exiba valores de .env.
+- Crie apenas docs/01_objetivos_negocio.md nesta etapa (não crie arquivos das próximas etapas nem faça commit sem autorização).
+
+[T] Tipo de saída
+Crie docs/01_objetivos_negocio.md e, na resposta em português, resuma o conteúdo criado, aponte lacunas/suposições, forneça o registro pronto para acrescentar em docs/prompts.md e liste o gate de validação da Etapa 2 para minha revisão.
+
+[E] Extras
+Pare ao final desta resposta e aguarde a minha revisão e aprovação do gate antes de avançar para a Etapa 3 (specs/spec.md).
+```
+
+**Prompt de revisão da mesma etapa (literal):**
+
+```text
+aprovado, acrescente o registro da etapa em docs/prompts.md e faça o commit (docs(T-02): cria objetivos de negocio em docs/01_objetivos_negocio.md
+```
+
+**Arquivos gerados ou alterados:**
+- `docs/01_objetivos_negocio.md`: criado.
+- `docs/prompts.md`: registro da Etapa 2 acrescentado.
+
+**Conteúdo:**
+- 8 objetivos (OBJ-01 a OBJ-08), cada um com métrica, forma de verificação e origem.
+- Matriz de objetivos × personas.
+- 6 drivers de negócio.
+- 11 restrições, com tipo e origem.
+- Fora do escopo.
+- Fatos (8), Lacunas (9) e Suposições (6).
+
+**Principais lacunas:**
+- L1: texto das 5 perguntas.
+- L2: contrato de `gold_turma/carteira/`.
+- L8: sobre o que a taxa de 15% incide.
+- L9: data do D0.
+- L10: composição das cestas e rebalanceamento.
+- L11: data da primeira coleta.
+- L12: termos de uso e limites das fontes.
+
+**Gate:** aprovado pela aluna em 2026-12-04.
+
+**Commit:** `docs(T-02): cria objetivos de negocio em docs/01_objetivos_negocio.md`
