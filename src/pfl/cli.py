@@ -7,6 +7,9 @@ Comandos deste bloco:
   Agendador de Tarefas. Saída 4 = outra execução diária em andamento.
 - `schedule-command` (T-18): imprime, sem executar, o comando que registra a tarefa
   diária das 18:00 no Agendador de Tarefas do Windows.
+- `rebuild-silver` (T-22): reconstrói toda a `silver/` a partir de `raw/` (só leitura),
+  sem rede às fontes. Exige `--read-remote` para ler o RustFS; com `--allow-remote-write`
+  também publica sob `silver/` com PUT condicional.
 
 Trava de segurança: sem `--allow-remote-write`, nenhum comando acessa a rede nem o
 armazenamento; `collect` só mostra o plano (chaves e fontes configuradas).
@@ -42,6 +45,13 @@ from pfl.scheduler import (
     register_task_command,
     run_daily,
     verify_task_command,
+)
+from pfl.silver_io import (
+    DEFAULT_OUT_DIR,
+    S3RawSource,
+    SilverPublisher,
+    SilverWriteError,
+    rebuild_silver,
 )
 from pfl.sources import TCGCSV_MIN_INTERVAL_SECONDS
 from pfl.storage import make_s3_client, storage_check
@@ -91,6 +101,19 @@ def build_parser() -> argparse.ArgumentParser:
         "schedule-command",
         help="imprime (sem executar) o comando de registro da tarefa diária das 18:00",
     )
+
+    silver = sub.add_parser("rebuild-silver", help="reconstrói a silver a partir de raw/")
+    silver.add_argument(
+        "--read-remote",
+        action="store_true",
+        help="autoriza ler raw/ do RustFS (somente leitura)",
+    )
+    silver.add_argument(
+        "--allow-remote-write",
+        action="store_true",
+        help="também publica o build sob silver/ no RustFS (PUT condicional)",
+    )
+    silver.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     return parser
 
 
@@ -220,6 +243,49 @@ def run_storage_check(
     return EXIT_OK if ok else EXIT_FAILURE
 
 
+def run_rebuild_silver(
+    args: argparse.Namespace,
+    settings: Settings,
+    *,
+    client_factory: Callable[[Settings], Any],
+    out: TextIO,
+    perf_counter: Callable[[], float] = time.perf_counter,
+) -> int:
+    if not (args.read_remote or args.allow_remote_write):
+        print(
+            "rebuild-silver lê raw/ do RustFS: use --read-remote (somente leitura) ou "
+            "--allow-remote-write (também publica a silver).",
+            file=out,
+        )
+        return EXIT_USAGE
+    started = perf_counter()
+    layout = _layout(settings)
+    client = client_factory(settings)
+    objects = S3RawSource(client, settings.rustfs_bucket, layout).objects()
+    publisher = SilverPublisher(client, settings.rustfs_bucket) if args.allow_remote_write else None
+    try:
+        report = rebuild_silver(objects, layout=layout, out_dir=args.out_dir, publisher=publisher)
+    except SilverWriteError as exc:
+        print(f"erro: {exc}", file=out)
+        return EXIT_FAILURE
+    elapsed = perf_counter() - started
+    result = report.result
+    print(f"build={result.build_id} objetos_brutos={len(result.inputs)}", file=out)
+    print(f"  tabelas: {result.counts()}", file=out)
+    print(f"  lacunas por tipo: {result.lacunas_por_tipo()}", file=out)
+    print(f"  local: {report.local.path} ({report.local.status})", file=out)
+    if report.published is None:
+        print("  RustFS: não publicado (sem --allow-remote-write)", file=out)
+    else:
+        print(
+            f"  RustFS: {len(report.published.created)} criados, "
+            f"{len(report.published.already_exists)} já existiam",
+            file=out,
+        )
+    print(f"  tempo: {elapsed:.2f} s", file=out)
+    return EXIT_OK
+
+
 def run_schedule_command(
     out: TextIO,
     *,
@@ -301,4 +367,6 @@ def main(
             out=out,
             sleep=sleep,
         )
+    if args.command == "rebuild-silver":
+        return run_rebuild_silver(args, settings, client_factory=client_factory, out=out)
     return run_storage_check(args, settings, client_factory=client_factory, out=out)

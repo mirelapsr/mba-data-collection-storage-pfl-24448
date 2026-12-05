@@ -209,9 +209,15 @@ Bucket `tcg` [D] L22. Layout implementado na T-11 [F]:
   - `ptax`: data de referência, tipo de boletim, cotações de compra e de venda e referência ao bruto (a gold filtra o Fechamento [D] L17);
   - `cdi`: data de referência, taxa em % ao dia [D] L18 e referência ao bruto;
   - `rejeicoes`: registro original, motivo e origem;
-  - `lacunas`: fonte, data, tipo e detalhe.
+  - `lacunas`: fonte, data, tipo e detalhe;
+  - `datas_referencia` (criada na T-20): auditoria de cada objeto TCGCSV, com a data da coleta, o instante UTC, a data de negócio do build, a regra usada, se é incerta e se o objeto foi selecionado.
+- **Regras da T-20/T-21:**
+  - Data de referência do TCGCSV [D] P23, aprovada pela aluna em 2026-12-05: corte de publicação diária em 20:00 UTC; coleta antes do corte = build do dia UTC anterior; a partir dele = build do próprio dia; a faixa de transição das 20:00 às 21:00 UTC fica marcada como incerta. Sem o metadado `collected-at-utc`, usa D e marca incerta. `raw/` nunca é alterado.
+  - Duas coletas com a mesma data de referência: vence a mais recente [D] (aprovado em 2026-12-05); a outra fica em `datas_referencia` com `selecionado = false` e o motivo.
+  - PTAX: chave natural (data, tipo de boletim, data e hora), porque há 3 boletins Intermediários por dia. CDI: chave (data). Janelas sobrepostas com valores iguais não geram duplicata; valores diferentes geram `conflito` em `lacunas`, e vence a coleta mais recente.
+- **Layout [D]:** `silver/<tabela>/group_id=24448/build=<id>/<tabela>.parquet` e o manifesto `silver/_builds/group_id=24448/build=<id>.json`, gravado por último. O `build_id` é o hash das chaves e dos SHA-256 dos objetos de `raw/` mais a versão das regras (`SILVER_RULES_VERSION`): o mesmo `raw/` gera o mesmo build byte a byte, e um `raw/` novo gera um build novo, sem sobrescrever o anterior.
 - Os **modelos Pydantic** ficam um por tabela, com os campos confirmados em docs/fontes.md e nas fixtures reais da T-12.
-- **Reconstrução** (`rebuild-silver`): lê **só** `raw/`, sem rede às fontes. Grava num diretório temporário e só troca a silver anterior quando tudo termina bem, para não deixar uma silver pela metade. É determinística (RNF-05): mesma ordem, sem timestamps de execução nos dados e metadados de execução separados.
+- **Reconstrução** (`rebuild-silver`): lê **só** `raw/`, sem rede às fontes. Grava num diretório temporário local (`.pfl/silver/`, ignorado pelo Git) e só troca a silver anterior (`CURRENT`) quando tudo termina bem, para não deixar uma silver pela metade. A publicação no RustFS usa PUT condicional e nunca sobrescreve nem apaga. É determinística (RNF-05): mesma ordem, sem timestamps de execução nos dados e metadados de execução separados.
 - **Linhagem**: todo registro guarda a chave do objeto bruto de origem (RNF-11).
 
 ### 4.4 `gold/`: esquema estrela lido com DuckDB

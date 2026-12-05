@@ -49,10 +49,10 @@
 | T-17 | Verificação de compatibilidade com o RustFS da turma 🔐 | RF-04 (H22) | T-16 | ✅ (2026-12-05: PUT condicional suportado, modo `conditional`) |
 | T-18 | Agendador diário e primeira coleta real 🔐 | RF-01 a RF-03, RNF-02 | T-17 | 🔄 `pfl daily` e comando de registro prontos; falta a aluna registrar a tarefa |
 | **Bloco C: `silver/`** | | | | |
-| T-19 | Modelos Pydantic da silver | RF-06 | T-12 | ⬜ |
-| T-20 | Construtor silver, rejeições e linhagem | RF-06, RNF-11 | T-19, T-11 | ⬜ |
-| T-21 | Registro de lacunas | RF-19 | T-20 | ⬜ |
-| T-22 | `rebuild-silver`: comando único, atômico e determinístico | RF-07, RNF-04, RNF-05 | T-20, T-21 | ⬜ |
+| T-19 | Modelos Pydantic da silver | RF-06 | T-12 | ✅ |
+| T-20 | Construtor silver, rejeições e linhagem | RF-06, RNF-11 | T-19, T-11 | ✅ |
+| T-21 | Registro de lacunas | RF-19 | T-20 | ✅ |
+| T-22 | `rebuild-silver`: comando único, atômico e determinístico | RF-07, RNF-04, RNF-05 | T-20, T-21 | ✅ (1ª execução real: ver docs/prompts.md) |
 | **Bloco D: `gold/`** | | | | |
 | T-23 | Dimensões e fatos base em esquema estrela (DuckDB) | RF-08 | T-22 | ⬜ |
 | T-24 | Conversão USD→BRL pela PTAX | RF-09 | T-23 | ⬜ |
@@ -210,13 +210,13 @@
 - **Atende:** RF-06.
 - **Verificação:** pytest: registros válidos das fixtures passam; registros sintéticos inválidos (campo faltante, tipo errado, preço negativo) são rejeitados com o motivo.
 - **Regras [D]:** o modelo guarda todos os campos de preço confirmados; `market_price` é a referência (L16) e nulos ficam NULL, nunca zero (P06). Os preços guardam D e a data de referência do build (P23).
-- **Depende de:** T-12. **Status:** ⬜.
+- **Depende de:** T-12. **Status:** ✅ concluída em 2026-12-05 (`src/pfl/silver_models.py`, testes em `tests/test_silver_build.py`); gate aprovado pela aluna.
 
 #### T-20: Construtor silver, rejeições e linhagem
 - **Entregável:** transformação do bruto em Parquet (pyarrow), com tabela de rejeições e referência ao objeto bruto em cada registro.
 - **Atende:** RF-06 (CA-06.1, CA-06.2), RNF-11; E03.
 - **Verificação:** pytest com um bruto sintético de N registros, dos quais K são inválidos: a silver tem N−K registros, as rejeições têm K, e N−K+K = N (CA-06.1). Uma consulta DuckDB acha 0 registros sem linhagem (RNF-11).
-- **Depende de:** T-19, T-11. **Status:** ⬜.
+- **Depende de:** T-19, T-11. **Status:** 🔄 implementada em 2026-12-05 (`src/pfl/silver_build.py`, `src/pfl/silver_io.py`). Além das 6 tabelas previstas, criou a tabela de auditoria `datas_referencia` (data da coleta × data de negócio do build TCGCSV, decisão P23), aprovada pela aluna. ✅ concluída; gate aprovado em 2026-12-05.
 
 #### T-21: Registro de lacunas
 - **Entregável:** tabela `lacunas` derivada de `raw/` mais um calendário: falha de coleta, fonte sem publicação, produto sem preço, rejeição. Para PTAX e CDI, remove duplicatas por data de referência e registra conflitos (plano §4.2).
@@ -225,17 +225,17 @@
   1. Um calendário com a data D sem objeto TCGCSV gera a lacuna "tcgplayer/ausência" e nenhum preço em D (CA-19.1).
   2. Um produto sem preço em D gera a lacuna, sem preço atribuído (CA-19.2).
   3. Valores divergentes para a mesma data PTAX geram um conflito registrado.
-- **Depende de:** T-20. **Status:** ⬜.
+- **Depende de:** T-20. **Status:** 🔄 implementada em 2026-12-05. Tipos de lacuna: `ausencia_coleta`, `produto_sem_preco`, `preco_referencia_nulo`, `sem_publicacao`, `conflito` e `registro_rejeitado`. ✅ concluída; gate aprovado em 2026-12-05.
 
 #### T-22: `rebuild-silver`: comando único, atômico e determinístico
-- **Entregável:** o subcomando `python -m pfl rebuild-silver`, que lê só `tcg/raw/`, grava num diretório temporário e troca a silver anterior só no fim.
+- **Entregável:** o subcomando `python -m pfl rebuild-silver`, que lê só `raw/` (somente leitura, `--read-remote`), grava num diretório temporário e troca a silver anterior só no fim (ponteiro `CURRENT`). Com `--allow-remote-write`, publica o build sob `silver/` com PUT condicional, manifesto por último.
 - **Atende:** RF-07 (CA-07.1), RNF-04, RNF-05.
 - **Verificação:** pytest de integração:
   1. Construir, apagar a silver **do ambiente de teste** e reconstruir: as contagens e os hashes das tabelas são iguais.
   2. Com o cliente HTTP bloqueado (qualquer chamada falha o teste), a reconstrução passa, provando que não há rede.
   3. Uma falha simulada no meio da reconstrução mantém a silver anterior intacta.
   4. O tempo é medido e registrado (H19).
-- **Depende de:** T-20, T-21. **Status:** ⬜.
+- **Depende de:** T-20, T-21. **Status:** ✅ concluída em 2026-12-05 (`python -m pfl rebuild-silver`), gate aprovado pela aluna. Critérios 1 a 3 cobertos por pytest com moto; o critério 4 (tempo, H19) é medido a cada execução e registrado em docs/prompts.md na primeira execução real sobre o RustFS.
 
 ### Bloco D: `gold/`
 

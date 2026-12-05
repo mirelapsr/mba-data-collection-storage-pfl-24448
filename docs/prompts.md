@@ -1102,3 +1102,89 @@ e veja se eu já posso rodar uv run python -m pfl schedule-command
 **Gate:** aprovado pela aluna em 2026-12-05.
 
 **Commit:** `feat(T-18): consolida decisoes da T-06, revisa spec e plano (T-07) e cria coleta diaria agendada [RF-01] [RNF-02]`
+
+---
+
+## Etapa 6, T-19 a T-22: camada `silver/` (modelos, construtor, lacunas e `rebuild-silver`)
+
+**Data:** 2026-12-05
+
+**Prompt recebido:** o mesmo prompt registrado literalmente na seção anterior ("Prompt de aprovação do bloco"), **Passo 2**, itens 4 e 5.
+
+**Autorização registrada:** instalação do `pyarrow` (dependência de runtime, `uv add pyarrow`, versão 26.0.1) autorizada pela aluna em 2026-12-05, respondendo a uma pergunta do agente (AGENTS.md §2.2).
+
+**Arquivos gerados ou alterados:**
+- `src/pfl/silver_models.py` (T-19): modelos Pydantic `TcgProduct`, `TcgPrice`, `PtaxQuote` e `CdiRate`, com os campos de docs/fontes.md; `Decimal` com até 6 casas (8 no CDI); preço nulo continua `None`; tipo do produto (carta, selado, code_card).
+- `src/pfl/silver_build.py` (T-20, T-21): transformação pura de `raw/` para 7 tabelas (`produtos`, `precos`, `ptax`, `cdi`, `rejeicoes`, `lacunas`, `datas_referencia`), data de referência do build TCGCSV (P23), seleção entre coletas da mesma data, deduplicação e conflitos de PTAX e CDI, lacunas de calendário, e `build_id` derivado do conteúdo de `raw/`.
+- `src/pfl/silver_io.py` (T-22): esquemas Parquet, leitura de `raw/` só com `list_objects_v2` e `get_object`, gravação local atômica com ponteiro `CURRENT`, publicação com PUT condicional só sob `silver/` (manifesto por último) e `rebuild_silver`.
+- `src/pfl/cli.py`: subcomando `rebuild-silver` (`--read-remote`, `--allow-remote-write`, `--out-dir`), com o tempo da reconstrução na saída (H19).
+- `tests/test_silver_build.py` (30 testes) e `tests/test_silver_rebuild.py` (17 testes).
+- `pyproject.toml` e `uv.lock`: `pyarrow`.
+- `specs/tasks.md` (T-19 a T-22 em revisão), `specs/plan.md` §4.3 (regras e layout da silver), `specs/spec.md` RF-06 (regra da data de referência) e `README.md`.
+
+**Decisões de implementação para a revisão:**
+- **Data de referência do TCGCSV:** coleta antes de 20:00 UTC recebe o build do dia UTC anterior; entre 20:00 e 21:00 UTC a data fica marcada como incerta; sem metadado, usa D e marca incerta. A coleta real de 05/12 (03:54 UTC) recebe 2026-12-04.
+- **Coletas repetidas** da mesma data de referência: vence a mais recente; a outra fica auditada em `datas_referencia`.
+- **PTAX:** a chave natural inclui a data e hora do boletim, porque há 3 boletins Intermediários por dia (achado no teste com a fixture real; a primeira versão gerava falsos conflitos).
+- **Tabela nova `datas_referencia`**, além das 6 do plano, para auditar a data de coleta contra a data de negócio.
+- **Builds versionados pelo conteúdo** (`build=<id>`): a publicação nunca sobrescreve; builds antigos ficam no RustFS e localmente.
+
+**Verificação:**
+- `uv run pytest`: 177 testes passaram, 47 deles novos.
+- `uv run ruff check .` e `uv run ruff format --check .`: saída 0.
+- Nenhuma execução real sobre o RustFS foi feita: `rebuild-silver --read-remote` e `--allow-remote-write` aguardam autorização.
+
+**Prompt de aprovação do bloco (literal):**
+
+```text
+[C] Personagem
+Você é um engenheiro de dados sênior atuando em Spec-Driven Development (SDD) no repositório individual do aluno na disciplina Data Collection and Storage (MBA em Engenharia de Dados — Mackenzie, Professor Afonso). Estamos na Etapa 6 (implementação acelerada em blocos coesos e auditáveis) para a coleção ME02: Phantasmal Flames (groupId = 24448, sigla PFL). Não execute comandos destrutivos nem exponha segredos.
+
+[R] Pedido
+Leia AGENTS.md, docs/01_objetivos_negocio.md, docs/fontes.md, specs/spec.md, specs/plan.md, specs/tasks.md e docs/prompts.md (considerando o commit 37228e3 concluído), e execute em dois passos integrados:
+
+**Passo 1 — Aprovação e commit da camada Silver (T-19 a T-22):**
+1. Aprovo a implementação da camada Silver (T-19 a T-22) com as seguintes definições:
+   - Regra das 20:00 UTC: corte de publicação diária do TCGCSV em 20:00 UTC (coleta antes desse horário mapeia para a data de negócio do dia anterior), registrando explicitamente a faixa de transição das 20:00 às 21:00 UTC e mantendo raw/ imutável;
+   - Tabela datas_referencia: aprovada para registrar o mapeamento entre data da coleta/partição e data de negócio sem alterar raw/;
+   - Conflitos de PTAX/CDI e reexecuções: "vence a coleta mais recente" (com chave da PTAX incluindo hora do boletim), mantendo divergências registradas em lacunas para auditoria;
+   - ADR-008 e ADR-009 permanecem abertos sem bloquear Silver nem Gold.
+2. Atualize o gate de aprovação (2026-12-05) e o registro em docs/prompts.md (incluindo este prompt literal) e marque T-19, T-20, T-21 e T-22 como ✅ em specs/tasks.md.
+3. Rode uv run pytest, uv run ruff check . e uv run ruff format --check ., verifique que .env e .pfl/ não entram no stage nem no commit, e faça o git commit (SEM git push) do bloco da Silver.
+
+**Passo 2 — Primeira execução real do rebuild-silver no RustFS:**
+4. Com minha autorização explícita de leitura e escrita remota na Silver, execute a primeira execução real do rebuild-silver lendo o RustFS e publicando na Silver (`--read-remote` e `--allow-remote-write`), sem apagar ou sobrescrever nada em raw/ e registrando o tempo de execução (H19) e os builds/contagens resultantes.
+5. Atualize o registro em docs/prompts.md com o resultado da execução real do rebuild-silver, rode novamente uv run pytest, uv run ruff check . e uv run ruff format --check ., e pare ao final aguardando minha revisão antes de commitar o resultado da execução real ou avançar.
+
+[E] Exemplos
+- Commit da Silver concluído de forma limpa, com T-19 a T-22 em ✅ e .env / .pfl/ fora do Git.
+- Primeira execução real de rebuild-silver no RustFS concluída com tempo H19 medido, PUT condicional na Silver e raw/ intacto.
+
+[A] Ajustes
+- Nunca leia, abra ou exiba valores de .env ou credenciais/segredos em código, logs, testes, docs, prompts ou respostas.
+- Nunca apague ou sobrescreva objetos em raw/ e não execute git push.
+- Pare ao final e aguarde minha revisão antes de commitar o Passo 2 ou avançar.
+
+[T] Tipo de saída
+Responda em português com:
+1. Resumo do commit da Silver (hash, arquivos e status de T-19 a T-22).
+2. Resumo da 1ª execução real do rebuild-silver no RustFS (tempo H19, prefixos/contagens e confirmação de raw/ intacto).
+3. Resultado de uv run pytest, uv run ruff check . e uv run ruff format --check . e estado do git status.
+4. Bloco de registro pronto para docs/prompts.md e checklist antes do commit da execução real.
+
+[E] Extras
+Pare ao final desta resposta e aguarde minha revisão antes de commitar ou avançar.
+```
+
+**Decisões aprovadas pela aluna (2026-12-05):**
+- Corte de publicação diária do TCGCSV em 20:00 UTC (coleta antes do corte = data de negócio do dia anterior), com a faixa de transição 20:00–21:00 UTC marcada como incerta e `raw/` imutável.
+- Tabela `datas_referencia` aprovada.
+- Em reexecuções e em conflitos de PTAX/CDI vence a coleta mais recente (chave da PTAX com a hora do boletim), com a divergência registrada em `lacunas`.
+- ADR-008 e ADR-009 continuam abertos, sem bloquear a Silver nem a Gold.
+- Registradas em `specs/spec.md` §4.2 e `specs/plan.md` §4.3.
+
+**Status em `specs/tasks.md`:** T-19, T-20, T-21 e T-22 ✅.
+
+**Gate:** aprovado pela aluna em 2026-12-05.
+
+**Commit:** `feat(T-22): implementa camada silver com rebuild-silver idempotente [RF-06] [RF-07] [RF-19]`

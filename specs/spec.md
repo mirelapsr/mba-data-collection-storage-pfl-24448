@@ -119,7 +119,7 @@ Formato: cada RF indica os objetivos atendidos (OBJ-xx), a origem e um ou mais c
 - **Origem:** [F] AGENTS.md §1.3
 - **Descrição:** transformar o bruto de cada fonte em tabelas Parquet tipadas. Cada registro é validado por um modelo Pydantic. Os registros inválidos vão para um relatório de rejeições com o motivo, e nunca são descartados em silêncio.
 - **Campos:** só os confirmados em [docs/fontes.md](../docs/fontes.md) [F]. Preço nulo na fonte (por exemplo `marketPrice` nulo) **permanece NULL**, nunca zero, e é ignorado nas médias [D] P06.
-- **Data de referência do TCGCSV [D] P23:** cada registro guarda D (partição) e a data de referência do build. A coleta de 05/12 às 00:54 (BRT) contém o build de 2026-12-04 20:04 UTC e recebe a data de referência 2026-12-04 [F] docs/prompts.md (T-17/T-18). A regra de derivação a partir dos metadados de coleta é detalhada na T-20.
+- **Data de referência do TCGCSV [D] P23:** cada registro guarda D (partição) e a data de referência do build. A coleta de 05/12 às 00:54 (BRT) contém o build de 2026-12-04 20:04 UTC e recebe a data de referência 2026-12-04 [F] docs/prompts.md (T-17/T-18). Regra implementada na T-20 (plano §4.3): coleta antes de 20:00 UTC recebe o build do dia UTC anterior; entre 20:00 e 21:00 UTC a data fica marcada como incerta. Cada objeto TCGCSV tem a sua decisão registrada na tabela de auditoria `datas_referencia`.
 
 **CA-06.1**
 - **Dado** um bruto em `raw/` com N registros, dos quais K violam o modelo Pydantic,
@@ -525,7 +525,8 @@ Origem de todas: diretrizes da disciplina e evidências técnicas verificadas, c
 | `gold_turma` | Publica o cenário oficial `taxa_venda = 0.15`; a sensibilidade 0.0 fica no dashboard |
 | `cesta_raras` | Desempate por `productId` e `subTypeName` crescentes |
 | Prefixos | `silver/<tabela>/group_id=24448/` e `gold/<tabela>/group_id=24448/` no bucket `tcg` |
-| ADR-008 e ADR-009 | Continuam abertos e não bloqueiam a Silver |
+| ADR-008 e ADR-009 | Continuam abertos e não bloqueiam a Silver nem a Gold |
+| Silver (aprovação de 2026-12-05) | Corte do TCGCSV em 20:00 UTC com faixa de transição 20:00–21:00 UTC marcada como incerta; tabela `datas_referencia`; em reexecuções e em conflitos de PTAX/CDI vence a coleta mais recente (chave da PTAX com a hora do boletim), com a divergência registrada em `lacunas` |
 
 ### 4.3 Lacunas e hipóteses da Etapa 3 encerradas
 - **Fechadas por fato:** L3, L12 (TCGCSV), L15, L20, H22; H2 refutada em parte (F18).
@@ -533,7 +534,7 @@ Origem de todas: diretrizes da disciplina e evidências técnicas verificadas, c
 - **L21** (agendador remoto): dispensada, porque a decisão P24 usa o Agendador de Tarefas local (plano E10).
 
 ### 4.4 O que continua aberto
-1. **ADR-009 (carteira `propria`): aberto por decisão.** É escolha da aluna e bloqueia só a T-33. **Não bloqueia a camada Silver (T-19 a T-22).**
+1. **ADR-009 (carteira `propria`): aberto por decisão.** É escolha da aluna e bloqueia só a T-33. **Não bloqueia a camada Silver (T-19 a T-22) nem a Gold.**
 2. **ADR-008 (fallback do `selado`): necessário pelos dados.** No build de 04/12 a booster box custava cerca de R$ 2.101,77 (US$ 369,16 × PTAX de venda 5,6934), acima de R$ 1.000. Pelo CA-15.3, sem o ADR-008 a carteira `selado` falha com mensagem explícita. Aberto por decisão da aluna (2026-12-05); bloqueia só a T-29. **Não bloqueia a camada Silver (T-19 a T-22)** nem a `gold/`.
 3. **Localização dos dados das outras coleções** (perguntas 3, 4 e 5): leitura somente leitura das áreas dos colegas no bucket `tcg` ou de `gold_turma/`, verificada na T-37, tolerante à ausência (RT-12 do plano). Não bloqueia a `silver/`.
 4. **Itens de medição ou de implementação, não bloqueantes:** H6 e H7 (critérios de avaliação), H14 (tolerância, plano E13), H18 (tentativas), H19 e H20 (tempos medidos), H21 (meta de cobertura de testes) e H23 (gitleaks no Windows).

@@ -50,4 +50,14 @@ uv run python -m pfl schedule-command             # imprime, sem executar, o reg
 - Saídas: as mesmas do `collect`, mais `4` = outra execução diária em andamento. No Agendador de Tarefas, `LastTaskResult` 3 significa "já coletado", não falha.
 - Para agendar: rode `schedule-command`, revise o texto e execute-o no PowerShell. A tarefa `PFL-24448-coleta-diaria` roda todo dia às 18:00 (America/Sao_Paulo, UTC−3) e, se a máquina estiver desligada, assim que ela voltar (`StartWhenAvailable`).
 
+### Reconstrução da `silver/` (T-19 a T-22)
+```bash
+uv run python -m pfl rebuild-silver --read-remote          # lê raw/ (só leitura) e grava em .pfl/silver/
+uv run python -m pfl rebuild-silver --allow-remote-write   # também publica em silver/ no RustFS
+```
+- Lê só `raw/`, sem rede às fontes; nunca grava, copia ou apaga em `raw/`.
+- Tabelas: `produtos`, `precos`, `ptax`, `cdi`, `rejeicoes`, `lacunas` e `datas_referencia` (auditoria da data de negócio do build TCGCSV).
+- O build é identificado pelo conteúdo de `raw/`: rodar de novo sem dados novos não grava nada; com dados novos, cria um build novo sem apagar o anterior.
+- `marketPrice` nulo continua NULL; registros inválidos vão para `rejeicoes` com o motivo.
+
 > Comandos de coleta, reconstrução (`silver`/`gold`), testes (`pytest`) e dashboard serão atualizados à medida que cada etapa do projeto for implementada e validada.
