@@ -16,5 +16,15 @@
 - O arquivo `.env` nunca é versionado no Git.
 - Lacunas reais de coleta ou dados ausentes serão documentadas sem preenchimento inventado.
 
+## Instalação
+Pré-requisitos: [uv](https://docs.astral.sh/uv/) e Python 3.11 ou mais recente (versão mínima: hipótese, validação pendente).
+
+```bash
+uv sync                          # cria .venv/ local e instala o pacote e as ferramentas de dev (versões do uv.lock)
+uv run pytest                    # testes
+uv run ruff check .              # lint
+uv run ruff format --check .     # formatação
+```
+
 ## Como executar
 > Comandos de coleta, reconstrução (`silver`/`gold`), testes (`pytest`) e dashboard serão atualizados à medida que cada etapa do projeto for implementada e validada.

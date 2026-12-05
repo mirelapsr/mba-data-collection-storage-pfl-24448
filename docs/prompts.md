@@ -444,3 +444,66 @@ aprova a numeração a partir de T-06, o cronograma/ordem sugerida, a inclusão 
 **Gate:** aprovado pela aluna em 2026-12-04.
 
 **Commit:** `docs(T-05): cria plano de tarefas em specs/tasks.md`
+
+---
+
+## Etapa 6, T-08: Esqueleto do projeto (uv, pacote, ruff, pytest)
+
+**Data:** 2026-12-04
+
+**Prompt recebido (literal):**
+
+```text
+[C] Personagem
+Você é um engenheiro de dados sênior atuando em Spec-Driven Development (SDD) no repositório individual do aluno na disciplina Data Collection and Storage (MBA em Engenharia de Dados — Mackenzie, Professor Afonso). Estamos na Etapa 6 (implementação incremental, uma tarefa por vez). Não execute tarefas bloqueadas ou futuras fora do escopo desta tarefa e não faça comandos destrutivos.
+
+[R] Pedido
+Leia AGENTS.md, docs/01_objetivos_negocio.md, specs/spec.md, specs/plan.md, specs/tasks.md e docs/prompts.md, e execute a próxima tarefa liberada na sequência de specs/tasks.md (priorizando a fundação de configuração segura com SecretStr / esqueleto do projeto ou o gravador idempotente em raw/ que recusa sobrescrita e não duplica séries no mesmo dia).
+Inclua:
+1. A implementação pequena e auto-contida da tarefa escolhida em src/ e/ou estrutura prevista, respeitando as regras de segredos (sem ler ou exibir conteúdo de .env, usando variáveis de ambiente / SecretStr / .env.example).
+2. Testes unitários/de integração com pytest (quando aplicável ao critério de verificação da tarefa) e atualização do status da tarefa em specs/tasks.md.
+3. O bloco de registro pronto para acrescentar em docs/prompts.md após a minha revisão.
+
+[E] Exemplos
+- Gravador idempotente: se já existe objeto para a chave/data D, não sobrescreve nem apaga e não duplica registros em reexecuções no mesmo dia; testado com pytest.
+- Configuração: lê variáveis de ambiente com validação/SecretStr, sem abrir ou imprimir .env nem expor credenciais.
+
+[A] Ajustes
+- Siga todas as regras de AGENTS.md (não vazar segredos, não inventar endpoints/schemas/fórmulas ainda pendentes, manter lacunas/hipóteses explícitas).
+- Não altere documentos de etapas anteriores sem necessidade nem execute tarefas bloqueadas (como T-07 antes da mentoria, T-17/T-18 sem autorização/parâmetros confirmados do RustFS, T-33 sem ADR-009 ou T-38 sem contrato da turma).
+- Não faça commit nem git push sem a minha aprovação explícita após revisar o resultado.
+
+[T] Tipo de saída
+Execute a tarefa selecionada e, na resposta em português, resuma os arquivos criados/alterados, mostre o resultado da verificação/testes, forneça o registro pronto para docs/prompts.md e indique o gate de aprovação antes do commit.
+
+[E] Extras
+Pare ao final desta resposta e aguarde a minha revisão e aprovação antes de commitar ou avançar para a próxima tarefa.
+```
+
+**Prompt de revisão da mesma tarefa (literal):**
+
+```text
+aprovar que o commit da T-08 (chore(T-08): cria esqueleto do projeto com uv, ruff e pytest [RNF-14]) inclua apenas os arquivos da T-08 (pyproject.toml, uv.lock, src/pfl/__init__.py, tests/test_smoke.py, README.md, docs/prompts.md e somente as linhas da T-08 em specs/tasks.md),
+```
+
+**Tarefa escolhida:** T-08, a próxima liberada. A T-09 depende da T-08, e a T-10 depende da T-09.
+
+**Autorização (AGENTS.md §2.2):** em 2026-12-04, a aluna autorizou o `uv sync`, que instala apenas as ferramentas de desenvolvimento (pytest e ruff) em `.venv/` local.
+
+**Arquivos gerados ou alterados:**
+- `pyproject.toml`, `uv.lock`, `src/pfl/__init__.py`, `tests/test_smoke.py`: criados.
+- `README.md`: seção "Instalação" acrescentada.
+- `specs/tasks.md`: status da T-08 (somente as linhas da T-08).
+- `docs/prompts.md`: este registro.
+
+**Hipóteses mantidas:** a versão mínima do Python (3.11+) continua como [H], conforme a E01 do plano.
+
+**Verificação:**
+- `uv run pytest`: 1 teste passou.
+- `uv run ruff check .`: saída 0.
+- `uv run ruff format --check .`: saída 0.
+- `git check-ignore -v .env`: resolve para `.gitignore:2`.
+
+**Gate:** aprovado pela aluna em 2026-12-04.
+
+**Commit:** `chore(T-08): cria esqueleto do projeto com uv, ruff e pytest [RNF-14]`

@@ -36,7 +36,7 @@
 | **Bloco A: mentoria e fundação** | | | | |
 | T-06 | Levar a pauta e registrar as respostas da mentoria | RNF-15 | T-05 | ⬜ (05/12) |
 | T-07 | Atualizar spec e plano com as respostas da mentoria | RF-01 a RF-19 | T-06 | ⛔ até a mentoria |
-| T-08 | Esqueleto do projeto (uv, pacote, ruff, pytest) 🔐 | RNF-12, RNF-14 | T-05 | ⬜ |
+| T-08 | Esqueleto do projeto (uv, pacote, ruff, pytest) 🔐 | RNF-12, RNF-14 | T-05 | ✅ |
 | T-09 | Configuração segura com pydantic-settings | RNF-06, RNF-07 | T-08 | ⬜ |
 | **Bloco B: proteção de `raw/` e coleta** | | | | |
 | T-10 | Gravador idempotente em `raw/` (PUT se ausente) | RF-04, RNF-01, RNF-03 | T-09 | ⬜ |
@@ -107,7 +107,7 @@
   - `uv run pytest` passa (o teste de fumaça);
   - `uv run ruff check .` e `uv run ruff format --check .` saem com código 0;
   - `git check-ignore -v .env` continua resolvendo.
-- **Depende de:** T-05. **Status:** ⬜. É preciso autorização para instalar dependências.
+- **Depende de:** T-05. **Status:** ✅ concluída em 2026-12-04. Instalação das ferramentas de dev autorizada pela aluna em 2026-12-04.
 
 #### T-09: Configuração segura com pydantic-settings
 - **Entregável:** um módulo de configuração que lê `RUSTFS_*`, `TCG_*`, `TCGCSV_USER_AGENT` e `SALE_FEE_RATE` do ambiente, com as credenciais como `SecretStr`.
