@@ -40,13 +40,13 @@
 | T-09 | Configuração segura com pydantic-settings | RNF-06, RNF-07 | T-08 | ✅ |
 | **Bloco B: proteção de `raw/` e coleta** | | | | |
 | T-10 | Gravador idempotente em `raw/` (PUT se ausente) | RF-04, RNF-01, RNF-03 | T-09 | ✅ |
-| T-11 | Layout de chaves e metadados de coleta | RF-05, RNF-11 | T-10 | ⚠️ L13, L23 |
+| T-11 | Layout de chaves e metadados de coleta | RF-05, RNF-11 | T-10 | ✅ (parametrizada: L13, L22, L23; revisar na T-07) |
 | T-12 | Inspeção das fontes e fixtures reais 🔐 | RF-01 a RF-03 (L3) | T-08 | ⬜ |
-| T-13 | Coletor TCGCSV (`group_id=24448`) | RF-01, RNF-13 | T-11, T-12 | ⬜ |
-| T-14 | Coletor PTAX (com janela de datas) | RF-02 | T-11, T-12 | ⚠️ L17 |
-| T-15 | Coletor CDI (SGS 12) | RF-03 | T-11, T-12 | ⚠️ L18 |
-| T-16 | CLI `collect` e idempotência ponta a ponta | RF-04, RF-05, RNF-01 | T-13 a T-15 | ⬜ |
-| T-17 | Verificação de compatibilidade com o RustFS da turma 🔐 | RF-04 (H22) | T-16 | ⛔ L22, L23 |
+| T-13 | Coletor TCGCSV (`group_id=24448`) | RF-01, RNF-13 | T-11, T-12 | ⚠️ aprovada localmente; revalidar com fixtures reais da T-12 |
+| T-14 | Coletor PTAX (com janela de datas) | RF-02 | T-11, T-12 | ⚠️ aprovada localmente; revalidar na T-12 (L17 na silver) |
+| T-15 | Coletor CDI (SGS 12) | RF-03 | T-11, T-12 | ⚠️ aprovada localmente; revalidar na T-12 (L18 na silver) |
+| T-16 | CLI `collect` e idempotência ponta a ponta | RF-04, RF-05, RNF-01 | T-13 a T-15 | ✅ |
+| T-17 | Verificação de compatibilidade com o RustFS da turma 🔐 | RF-04 (H22) | T-16 | ⛔ L22, L23 (comando pronto e testado com moto; execução bloqueada) |
 | T-18 | Agendador diário e primeira coleta real 🔐 | RF-01 a RF-03, RNF-02 | T-17 | ⛔ T-17 |
 | **Bloco C: `silver/`** | | | | |
 | T-19 | Modelos Pydantic da silver | RF-06 | T-12 | ⬜ |
@@ -138,7 +138,7 @@
 - **Atende:** RF-05, RNF-11. **ADR:** ADR-002 (bruto como recebido).
 - **Verificação:** pytest: chaves geradas para as 3 fontes começam pelos prefixos certos (CA-05.1); a mesma entrada gera sempre a mesma chave; os metadados estão presentes no objeto gravado (moto).
 - **Pendências:** o particionamento `dt=` é [H] H11. O fuso de D é [L] L13. A inclusão de `group_id=24448` nos prefixos de PTAX e CDI é [L] L23. A chave fica parametrizada para mudar sem refatoração.
-- **Depende de:** T-10. **Status:** ⚠️ (implementável com a hipótese H11, revisável depois da T-07).
+- **Depende de:** T-10. **Status:** ✅ concluída em 2026-12-05. Implementada parametrizada (H11, L13, L22, L23), revisável depois da T-07.
 
 #### T-12: Inspeção das fontes e fixtures reais 🔐
 - **Entregável:**
@@ -155,7 +155,7 @@
   1. Sucesso: objetos novos sob `tcg/raw/tcgplayer/group_id=24448/` para D (CA-01.1).
   2. Erro HTTP ou corpo inválido: nenhum objeto gravado e código de saída diferente de 0 (CA-01.2).
   3. O cabeçalho User-Agent é enviado.
-- **Depende de:** T-11, T-12. **Status:** ⬜.
+- **Depende de:** T-11, T-12. **Status:** ⚠️ aprovada localmente em 2026-12-05. Testada com fixtures fictícias e HTTP simulado; a T-12 ainda não foi feita, então o critério "com as fixtures da T-12" fica pendente, assim como a URL (L3).
 
 #### T-14: Coletor PTAX
 - **Entregável:** um coletor PTAX que pede uma janela de datas (tamanho como parâmetro) e grava o bruto via T-10 e T-11.
@@ -164,14 +164,14 @@
   1. Dia útil: objeto gravado.
   2. Resposta sem boletim (fim de semana ou feriado): o bruto é gravado como recebido, sem erro e sem valor inventado (CA-02.2).
 - **Pendências:** tipo de cotação e boletim [L] L17, que serão aplicados só na silver e na gold, sem afetar a coleta.
-- **Depende de:** T-11, T-12. **Status:** ⚠️.
+- **Depende de:** T-11, T-12. **Status:** ⚠️ aprovada localmente em 2026-12-05; revalidar com fixtures reais da T-12. Fixtures fictícias; URL pendente (L3, T-12).
 
 #### T-15: Coletor CDI (SGS 12)
 - **Entregável:** um coletor CDI com janela de datas, gravando o bruto via T-10 e T-11.
 - **Atende:** RF-03 (CA-03.1).
 - **Verificação:** pytest com fixture: objeto novo sob `tcg/raw/bcb_cdi/` para D, com metadados.
 - **Pendências:** unidade e convenção [L] L18, que afetam só a silver e as carteiras.
-- **Depende de:** T-11, T-12. **Status:** ⚠️.
+- **Depende de:** T-11, T-12. **Status:** ⚠️ aprovada localmente em 2026-12-05; revalidar com fixtures reais da T-12. Fixtures fictícias; URL pendente (L3, T-12).
 
 #### T-16: CLI `collect` e idempotência ponta a ponta
 - **Entregável:** o subcomando `python -m pfl collect --date D [--source tcgplayer|ptax|cdi|all]`, com códigos de saída distintos para sucesso, "já coletado" e falha.
@@ -180,14 +180,14 @@
   1. Rodar `collect` 2× em D: a listagem de chaves e os ETags são idênticos e a segunda execução reporta "já coletado" (CA-04.1, CA-04.3).
   2. Falha em D seguida de reexecução bem-sucedida: grava uma única vez (CA-04.2).
   3. Todos os objetos ficam sob `tcg/raw/` (CA-05.1).
-- **Depende de:** T-13, T-14, T-15. **Status:** ⬜.
+- **Depende de:** T-13, T-14, T-15. **Status:** ✅ concluída em 2026-12-05. Testada com moto e HTTP simulado.
 
 #### T-17: Verificação de compatibilidade com o RustFS da turma 🔐
 - **Entregável:** um comando de diagnóstico, por exemplo `python -m pfl storage-check`. Num **prefixo de teste autorizado**, ele confere conexão, PUT condicional (H22) e leitura de metadados, sem gravar nada em `tcg/raw/` real.
 - **Atende:** RF-04; RT-02, RT-03.
 - **Verificação:** a saída indica "PUT condicional suportado: sim/não" e qual modo o gravador vai usar. O resultado é registrado (fecha H22). O comando não apaga nada fora do prefixo de teste, e nenhuma credencial aparece na saída.
 - **Pendências:** o prefixo autorizado e a convenção da turma [L] L22, L23.
-- **Depende de:** T-16. **Status:** ⛔ até L22 e L23 (mentoria) e a autorização de escrita.
+- **Depende de:** T-16. **Status:** ⛔ até L22 e L23 (mentoria) e a autorização de escrita. O comando `storage-check` já está implementado e testado com moto (2026-12-05), sem execução real.
 
 #### T-18: Agendador diário e primeira coleta real 🔐
 - **Entregável:** uma tarefa no Agendador do Windows (ou cron) que roda `collect --source all` uma vez por dia, mais a primeira coleta real das 3 fontes no RustFS.

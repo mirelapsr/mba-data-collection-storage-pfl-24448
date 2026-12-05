@@ -27,4 +27,17 @@ uv run ruff format --check .     # formatação
 ```
 
 ## Como executar
+
+### Coleta em `raw/` (T-11 a T-16)
+```bash
+uv run python -m pfl collect --date 2026-12-05             # só mostra o plano: sem rede, sem gravar
+uv run python -m pfl collect --source all --allow-remote-write   # coleta real (exige autorização)
+uv run python -m pfl storage-check --test-prefix <prefixo-de-teste-autorizado>/ --allow-remote-write
+```
+- Sem `--allow-remote-write`, nenhum comando acessa as fontes nem o RustFS.
+- `collect` nunca sobrescreve nem apaga: se a chave da data D já existe, a fonte nem é chamada.
+- Saída de `collect`: `0` gravou, `3` já coletado, `1` falha (lacuna candidata), `2` configuração.
+- O manifesto de cada execução fica em `.pfl/manifests/` (ignorado pelo Git).
+- As URLs das fontes (`*_URL_TEMPLATE`) ficam vazias até a T-12 confirmar os endpoints (lacuna L3).
+
 > Comandos de coleta, reconstrução (`silver`/`gold`), testes (`pytest`) e dashboard serão atualizados à medida que cada etapa do projeto for implementada e validada.

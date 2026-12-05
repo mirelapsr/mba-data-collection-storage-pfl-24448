@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -56,6 +57,25 @@ class Settings(BaseSettings):
     tcgcsv_user_agent: str = Field(min_length=1)
     sale_fee_rate: Decimal = Field(ge=0, lt=1)
 
+    # Endereços das fontes: [L] L3. SEM valor padrão de propósito: só são preenchidos
+    # depois da T-12 (docs/fontes.md com origem citada). Placeholders aceitos estão em
+    # pfl.collectors.TEMPLATE_PLACEHOLDERS.
+    tcgcsv_products_url_template: str | None = None
+    tcgcsv_prices_url_template: str | None = None
+    ptax_url_template: str | None = None
+    cdi_url_template: str | None = None
+
+    # Janela de datas pedida a PTAX e CDI (plan.md §4.2). Tamanho: [H], ajustável.
+    ptax_window_days: int = Field(default=7, ge=1, le=366)
+    cdi_window_days: int = Field(default=7, ge=1, le=366)
+    http_timeout_seconds: float = Field(default=60, gt=0, le=600)
+
+    # Layout de raw/ (T-11). Padrões = hipóteses do plano, revisáveis na T-07.
+    collection_utc_offset_hours: int = Field(default=-3, ge=-12, le=14)  # [L] L13
+    raw_prefix: str = Field(default="tcg/raw/", min_length=1)  # [L] L22
+    bcb_prefix_include_group_id: bool = False  # [L] L23
+    rustfs_addressing_style: Literal["path", "virtual"] = "path"  # [H] RustFS (T-17)
+
     @field_validator("rustfs_endpoint")
     @classmethod
     def _endpoint_http(cls, v: str) -> str:
@@ -74,6 +94,36 @@ class Settings(BaseSettings):
     @classmethod
     def _empty_region_is_none(cls, v: object) -> object:
         return None if isinstance(v, str) and not v.strip() else v
+
+    @field_validator(
+        "tcgcsv_products_url_template",
+        "tcgcsv_prices_url_template",
+        "ptax_url_template",
+        "cdi_url_template",
+        mode="before",
+    )
+    @classmethod
+    def _empty_template_is_none(cls, v: object) -> object:
+        return None if isinstance(v, str) and not v.strip() else v
+
+    @field_validator(
+        "tcgcsv_products_url_template",
+        "tcgcsv_prices_url_template",
+        "ptax_url_template",
+        "cdi_url_template",
+    )
+    @classmethod
+    def _template_https(cls, v: str | None) -> str | None:
+        if v is not None and not v.startswith("https://"):
+            raise ValueError("deve começar com https://")
+        return v
+
+    @field_validator("raw_prefix")
+    @classmethod
+    def _raw_prefix_shape(cls, v: str) -> str:
+        if not v.endswith("/") or v.startswith("/") or "raw" not in v.split("/"):
+            raise ValueError("deve terminar em '/' e conter o segmento 'raw'")
+        return v
 
     @field_validator("tcg_group_id")
     @classmethod

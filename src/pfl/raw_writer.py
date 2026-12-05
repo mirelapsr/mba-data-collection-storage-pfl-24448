@@ -111,6 +111,11 @@ class RawWriter:
         if not rest or any(s in ("", ".", "..") for s in segments) or "\\" in key:
             raise RawKeyError("chave malformada (segmento vazio, '.', '..' ou '\\')")
 
+    def exists(self, key: str) -> bool:
+        """Indica se a chave já existe (somente leitura; valida a chave antes)."""
+        self.validate_key(key)
+        return self._head(key) is not None
+
     def put_if_absent(
         self,
         key: str,

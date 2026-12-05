@@ -26,3 +26,5 @@ backup_raw/
 .vscode/
 .DS_Store
 Thumbs.db
+# Manifestos locais das execuções de coleta
+.pfl/

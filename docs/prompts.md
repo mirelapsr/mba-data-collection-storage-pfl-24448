@@ -634,3 +634,106 @@ Aprovar o gate da T-10 no Claude: confirme que aprova os três pontos acima, a i
 **Gate:** aprovado pela aluna em 2026-12-05.
 
 **Commit:** `feat(T-10): implementa gravador idempotente em raw [RF-04]`
+
+---
+
+## Etapa 6, bloco T-11, T-13 a T-16 e preparação da T-17: coleta em `raw/`
+
+**Data:** 2026-12-05
+
+**Prompt recebido (literal):**
+
+```text
+[C] Personagem
+Você é um engenheiro de dados sênior atuando em Spec-Driven Development (SDD) no repositório individual do aluno na disciplina Data Collection and Storage (MBA em Engenharia de Dados — Mackenzie, Professor Afonso). Estamos na Etapa 6 (implementação acelerada em blocos coesos e auditáveis) para a coleção ME02: Phantasmal Flames (groupId = 24448, sigla PFL). Não execute comandos destrutivos nem exponha segredos.
+
+[R] Pedido
+Leia AGENTS.md, docs/01_objetivos_negocio.md, specs/spec.md, specs/plan.md, specs/tasks.md e docs/prompts.md (a T-10 já foi commitada em a8f0e5b), e execute em um bloco coeso com foco no objetivo de deixar a coleção group_id=24448 (PFL) pronta e gravada no RustFS com segurança e idempotência:
+1. Implemente a estrutura de chaves/metadados (T-11) e os coletores (produtos/preços da coleção 24448, PTAX e CDI) de forma parametrizada para as pendências ainda sujeitas à confirmação da mentoria de 05/12/2026 (L13, L16, L17, L18, L22, L23 e H22), com testes unitários em pytest usando apenas dados fictícios/simulados/fixtures.
+2. Prepare a integração com o RustFS via variáveis de ambiente / configuração segura (sem ler ou imprimir o arquivo .env). Se os parâmetros reais de bucket/prefixo e a escrita no RustFS remoto já estiverem confirmados e autorizados na mentoria de 05/12/2026, execute a verificação do prefixo group_id=24448 e a primeira coleta real idempotente em raw/ sem sobrescrever ou apagar objetos existentes; caso ainda dependam de confirmação de L22/L23/H22 ou de autorização explícita de escrita remota, deixe o fluxo testado localmente e pronto para rodar assim que confirmado, sem executar escrita remota não autorizada.
+3. NÃO altere arquivos/linhas da T-06 (docs/02_mentoria_2026-12-05.md e linha de status da T-06 em specs/tasks.md) e NÃO faça git commit ou git push sem a minha revisão.
+
+[E] Exemplos
+- Chaves particionadas de forma parametrizada para group_id=24448 / PFL e data, validadas com pytest sem rede.
+- Reexecução idempotente que não sobrescreve, não apaga e não duplica registros no raw/.
+
+[A] Ajustes
+- Nunca leia, abra ou exiba valores de .env; nunca coloque segredos ou credenciais em código, testes, docs, prompts ou commits.
+- Não invente URLs, endpoints, schemas ou regras ainda não confirmadas; mantenha lacunas e hipóteses explicitamente identificadas.
+- Pare ao final da execução e aguarde minha revisão antes de commitar ou fazer push.
+
+[T] Tipo de saída
+Responda em português com:
+1. Resumo dos arquivos criados/alterados e status da gravação/preparação no RustFS para group_id=24448.
+2. Resultado de `uv run pytest`, `uv run ruff check .` e `uv run ruff format --check .`.
+3. Bloco de registro pronto para acrescentar em `docs/prompts.md`.
+4. Checklist de validação antes do meu commit.
+
+[E] Extras
+Pare ao final desta resposta e aguarde minha revisão antes de commitar ou avançar.
+```
+
+**Prompt de aprovação do bloco (literal):**
+
+```text
+[C] Personagem
+Você é um engenheiro de dados sênior atuando em Spec-Driven Development (SDD) no repositório individual do aluno na disciplina Data Collection and Storage (MBA em Engenharia de Dados — Mackenzie, Professor Afonso). Estamos na Etapa 6 (implementação acelerada em blocos coesos e auditáveis) para a coleção ME02: Phantasmal Flames (groupId = 24448, sigla PFL). Não execute comandos destrutivos nem exponha segredos.
+
+[R] Pedido
+Com base na minha revisão, aprovo o resultado do bloco local (T-11, T-13 a T-16 e preparação da T-17) e execute o fechamento e commit deste bloco:
+1. Confirmo e aprovo os pontos da revisão:
+   - Agrupamento das tarefas entrelaçadas deste bloco local num único commit, mantendo a T-17 apenas preparada (bloqueada até confirmação/autorização) e T-13 a T-15 pendentes de revalidação com fixtures reais após a T-12.
+   - Parâmetros provisórios marcados como hipótese/pendentes até a mentoria de hoje (05/12/2026): COLLECTION_UTC_OFFSET_HOURS=-3 [H], RAW_PREFIX=tcg/raw/, BCB_PREFIX_INCLUDE_GROUP_ID=false, H22 via storage-check e URLs sem padrão até a T-12.
+   - Trava --allow-remote-write para qualquer acesso remoto e manifestos fora de raw/ (em .pfl/manifests/).
+   - Manutenção de docs/02_mentoria_2026-12-05.md e da linha de status da T-06 em specs/tasks.md fora deste commit e inalterados.
+2. Acrescente o registro completo deste bloco em docs/prompts.md (incluindo este prompt de aprovação literal e a data de aprovação 2026-12-05) e atualize em specs/tasks.md apenas os status das tarefas deste bloco (sem tocar nas linhas da T-06).
+3. Rode novamente uv run pytest, uv run ruff check . e uv run ruff format --check . para confirmar que tudo passa antes do commit.
+4. Faça o git commit (sem git push) incluindo apenas os arquivos deste bloco (e preparando o stage linha a linha em specs/tasks.md para deixar de fora as alterações da T-06), verificando que nenhum .env ou segredo entrou no stage.
+
+[E] Exemplos
+- git status após o commit mostra apenas as pendências intencionais da T-06 (docs/02_mentoria_2026-12-05.md e a linha de status da T-06 em specs/tasks.md), sem .env nem segredos.
+
+[A] Ajustes
+- Nunca leia, abra ou exiba valores de .env; nunca coloque segredos ou credenciais em código, testes, docs, prompts ou commits.
+- Não execute git push nem escreva no RustFS remoto da turma.
+- Pare ao final e aguarde meu próximo comando antes de avançar para T-12 ou escrita remota.
+
+[T] Tipo de saída
+Responda em português com: (a) hash e mensagem do commit realizado, (b) resultado das verificações rodadas antes do commit, (c) conferência de que nenhum segredo/.env entrou no stage e que a T-06 ficou intocada, e (d) estado atual do git status.
+
+[E] Extras
+Pare ao final desta resposta e não inicie a próxima etapa sem o meu comando.
+```
+
+**Situação das pendências no momento da execução:** a ata da mentoria (`docs/02_mentoria_2026-12-05.md`) estava com os 22 itens em ⏳. L22, L23 e H22 não estavam confirmadas e não havia autorização de escrita remota. **Nenhuma escrita no RustFS e nenhuma chamada às fontes foram feitas.**
+
+**Arquivos gerados ou alterados:**
+- Criados: `src/pfl/raw_layout.py` (T-11), `src/pfl/collectors.py` e `src/pfl/http.py` (T-13 a T-15), `src/pfl/cli.py` e `src/pfl/__main__.py` (T-16), `src/pfl/storage.py` (preparação da T-17), `tests/conftest.py`, `tests/test_raw_layout.py`, `tests/test_collectors.py`, `tests/test_cli.py` e `tests/test_storage.py`.
+- Alterados:
+  - `src/pfl/config.py`: parâmetros opcionais novos;
+  - `src/pfl/raw_writer.py`: método `exists`;
+  - `.env.example`: só nomes, com valores vazios ou fictícios;
+  - `.gitignore`: `.pfl/`;
+  - `README.md`: seção de execução;
+  - `specs/tasks.md`: somente os status das T-11 e T-13 a T-17;
+  - `docs/prompts.md`: este registro.
+
+**Decisões e parametrizações (aprovadas pela aluna):**
+- Endereços das fontes: `*_URL_TEMPLATE` sem valor padrão (L3). Só são preenchidos depois da T-12, com a origem citada. Placeholders de data nos formatos ISO, BR e US, sem assumir qual fonte usa qual.
+- L13: `COLLECTION_UTC_OFFSET_HOURS=-3` [H]. L22: `RAW_PREFIX=tcg/raw/`. L23: `BCB_PREFIX_INCLUDE_GROUP_ID=false`. H22: medido pelo `storage-check`. L16, L17 e L18 não afetam a coleta (o bruto não é interpretado).
+- O coletor não chama a fonte se a chave de D já existe e só grava JSON válido, baixado inteiro (formato JSON = [H], L3).
+- O manifesto de cada execução fica fora de `raw/` (`.pfl/manifests/`), para que a listagem de `raw/` não mude numa reexecução (CA-04.1).
+- A trava `--allow-remote-write` é obrigatória para qualquer acesso remoto.
+- Sem novas tentativas de rede automáticas ([H] H18).
+- Desvio aprovado: as T-13 a T-15 foram testadas com fixtures fictícias, porque a T-12 depende de autorização de rede. Ficam ⚠️ até a revalidação com fixtures reais.
+- Agrupamento aprovado: T-11 e T-13 a T-16 num único commit, por estarem entrelaçadas. A T-17 fica só preparada (⛔).
+
+**Status em `specs/tasks.md`:** T-11 e T-16 ✅; T-13, T-14 e T-15 ⚠️ (revalidar na T-12); T-17 ⛔ com o comando pronto.
+
+**Verificação:**
+- `uv run pytest`: 97 testes passaram, 52 deles novos.
+- `uv run ruff check .` e `uv run ruff format --check .`: saída 0.
+
+**Gate:** aprovado pela aluna em 2026-12-05.
+
+**Commit:** `feat(T-16): implementa layout de raw, coletores e CLI collect [RF-01] [RF-04] [RF-05]`
