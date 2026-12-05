@@ -37,7 +37,7 @@
 | T-06 | Levar a pauta e registrar as respostas da mentoria | RNF-15 | T-05 | ⬜ (05/12) |
 | T-07 | Atualizar spec e plano com as respostas da mentoria | RF-01 a RF-19 | T-06 | ⛔ até a mentoria |
 | T-08 | Esqueleto do projeto (uv, pacote, ruff, pytest) 🔐 | RNF-12, RNF-14 | T-05 | ✅ |
-| T-09 | Configuração segura com pydantic-settings | RNF-06, RNF-07 | T-08 | ⬜ |
+| T-09 | Configuração segura com pydantic-settings | RNF-06, RNF-07 | T-08 | ✅ |
 | **Bloco B: proteção de `raw/` e coleta** | | | | |
 | T-10 | Gravador idempotente em `raw/` (PUT se ausente) | RF-04, RNF-01, RNF-03 | T-09 | ⬜ |
 | T-11 | Layout de chaves e metadados de coleta | RF-05, RNF-11 | T-10 | ⚠️ L13, L23 |
@@ -116,7 +116,7 @@
   1. Se falta uma variável obrigatória, o erro é claro e não mostra valores.
   2. `repr` e `str` da configuração não contêm o valor da chave.
   3. `SALE_FEE_RATE` é lido como decimal.
-- **Depende de:** T-08. **Status:** ⬜.
+- **Depende de:** T-08. **Status:** ✅ concluída em 2026-12-04. Instalação do pydantic-settings autorizada pela aluna em 2026-12-04.
 
 ### Bloco B: proteção de `raw/` e coleta
 

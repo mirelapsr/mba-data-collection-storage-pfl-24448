@@ -6,7 +6,9 @@ readme = "README.md"
 # Versão mínima: hipótese, validação pendente (plan.md, E01: [H] 3.11+).
 requires-python = ">=3.11"
 # Dependências de runtime entram nas tarefas que as usam (ex.: pydantic-settings na T-09).
-dependencies = []
+dependencies = [
+    "pydantic-settings>=2.16.4",
+]
 
 [dependency-groups]
 dev = [

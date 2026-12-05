@@ -507,3 +507,66 @@ aprovar que o commit da T-08 (chore(T-08): cria esqueleto do projeto com uv, ruf
 **Gate:** aprovado pela aluna em 2026-12-04.
 
 **Commit:** `chore(T-08): cria esqueleto do projeto com uv, ruff e pytest [RNF-14]`
+
+---
+
+## Etapa 6, T-09: Configuração segura com pydantic-settings
+
+**Data:** 2026-12-04
+
+**Prompt recebido (literal):**
+
+```text
+[C] Personagem
+Você é um engenheiro de dados sênior atuando em Spec-Driven Development (SDD) no repositório individual do aluno na disciplina Data Collection and Storage (MBA em Engenharia de Dados — Mackenzie, Professor Afonso). Estamos na Etapa 6 (implementação incremental, uma tarefa por vez), executando exclusivamente a tarefa T-09 definida em specs/tasks.md para a coleção ME02: Phantasmal Flames (groupId = 24448, sigla PFL). Não execute tarefas futuras além da T-09, não escreva código de coletores/camadas/dashboard fora do escopo da T-09 e não faça comandos destrutivos.
+
+[R] Pedido
+Leia AGENTS.md, docs/01_objetivos_negocio.md, specs/spec.md, specs/plan.md, specs/tasks.md e docs/prompts.md, e execute a tarefa T-09 conforme o entregável e o critério de verificação descritos em specs/tasks.md (dependendo da T-08 concluída).
+Considerando a autorização explícita da aluna para instalar `pydantic-settings` nesta tarefa:
+1. Instale `pydantic-settings` (via `uv add pydantic-settings` / `uv sync`) e implemente o módulo de configuração em `src/pfl/` utilizando `pydantic-settings` e `SecretStr` para as credenciais/segredos (como chaves/segredos do RustFS) e parâmetros de configuração alinhados ao `.env.example`, sem abrir, ler ou imprimir o arquivo `.env` nem expor segredos em logs, exceções ou representações (`str`/`repr`).
+2. Crie testes unitários com `pytest` verificando a validação de configuração e a proteção/ocultação de segredos com `SecretStr` (usando variáveis de ambiente de teste, sem ler o `.env` real).
+3. Atualize o status da T-09 em `specs/tasks.md` (sem alterar as linhas da T-06 nem tocar em `docs/02_mentoria_2026-12-05.md`) e forneça o bloco de registro pronto para acrescentar em `docs/prompts.md` após a revisão.
+
+[E] Exemplos
+- Segredos em `SecretStr` não aparecem em `str(cfg)` nem `repr(cfg)`, e só são acessados explicitamente quando necessário.
+- Testes com `pytest` usando `monkeypatch.setenv` / ambiente simulado, sem ler ou exibir `.env`.
+
+[A] Ajustes
+- Siga todas as regras de `AGENTS.md` (nunca ler ou exibir `.env`, zero segredos em código, testes, docs, prompts ou commits; manter lacunas e hipóteses explicitamente identificadas).
+- Não altere arquivos/linhas da T-06 nem execute tarefas bloqueadas ou futuras (T-10+).
+- Não faça `git commit` nem `git push` sem a minha aprovação explícita após revisar o resultado da T-09.
+
+[T] Tipo de saída
+Execute a T-09 e, na resposta em português, resuma os arquivos criados/alterados, mostre o resultado da verificação/testes (`pytest` e `ruff`), forneça o registro pronto para `docs/prompts.md` e indique o gate de aprovação da T-09 antes do commit.
+
+[E] Extras
+Pare ao final desta resposta e aguarde a minha revisão e aprovação antes de commitar ou avançar para a T-10.
+```
+
+**Prompt de revisão da mesma tarefa (literal):**
+
+```text
+Aprovar o gate da T-09 no Claude (confirmando as duas validações acima, a inclusão do registro em docs/prompts.md, a marcação da T-09 como ✅ e o commit isolado feat(T-09): cria configuracao segura com pydantic-settings e SecretStr [RNF-06]
+```
+
+**Autorização (AGENTS.md §2.2):** em 2026-12-04, a aluna autorizou no prompt a instalação do `pydantic-settings` (2.16.4, que trouxe o pydantic 2.14.4).
+
+**Arquivos gerados ou alterados:**
+- `src/pfl/config.py` e `tests/test_config.py`: criados.
+- `pyproject.toml` e `uv.lock`: dependência acrescentada.
+- `specs/tasks.md`: status da T-09 (somente as linhas da T-09).
+- `docs/prompts.md`: este registro.
+
+**Decisões de implementação:**
+- `load_settings()` converte os erros de validação em `ConfigError`, com o nome da variável e o problema, sem o valor recebido e sem o erro original encadeado.
+- `Settings()` sozinho não lê arquivo; o `.env` local só é lido por `load_settings()` (E12).
+- `TCG_GROUP_ID` precisa ser 24448 e `TCG_SET_CODE` precisa ser PFL (validação confirmada pela aluna no gate).
+- `SALE_FEE_RATE` é um `Decimal` entre 0 (inclusive) e 1 (E22; limite confirmado pela aluna no gate). A base de incidência continua [H] H16 e H17.
+
+**Verificação:**
+- `uv run pytest`: 20 testes passaram (critérios 1, 2 e 3 da T-09).
+- `uv run ruff check .` e `uv run ruff format --check .`: saída 0.
+
+**Gate:** aprovado pela aluna em 2026-12-04.
+
+**Commit:** `feat(T-09): cria configuracao segura com pydantic-settings e SecretStr [RNF-06]`
