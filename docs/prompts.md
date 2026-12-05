@@ -950,3 +950,155 @@ Aprovo o gate, pod ecommitar
 **Gate:** aprovado pela aluna em 2026-12-05.
 
 **Commit:** `data(T-17): verifica RustFS e registra primeira coleta real da PFL [RF-04] [RNF-01]`
+
+---
+
+## Etapa 6, T-06, T-07 e T-18: decisões consolidadas, revisão da spec e do plano, e agendador diário
+
+**Data:** 2026-12-05
+
+**Prompt recebido (literal):**
+
+```text
+[C] Personagem
+Você é um engenheiro de dados sênior atuando em Spec-Driven Development (SDD) no repositório individual do aluno na disciplina Data Collection and Storage (MBA em Engenharia de Dados — Mackenzie, Professor Afonso). Estamos na Etapa 6 (implementação acelerada em blocos coesos e auditáveis) para a coleção ME02: Phantasmal Flames (groupId = 24448, sigla PFL). Não execute comandos destrutivos nem exponha segredos.
+
+[R] Pedido
+Leia AGENTS.md, docs/01_objetivos_negocio.md, docs/fontes.md, specs/spec.md, specs/plan.md, specs/tasks.md e docs/prompts.md (considerando o commit 134de5d concluído), e execute em um bloco coeso a exclusão do arquivo docs/02_mentoria_2026-12-05.md (que não se fez necessário após a consolidação direta das diretrizes da disciplina e das evidências verificadas) junto com o fechamento de T-06, T-07 e T-18:
+
+1. **Exclusão de docs/02_mentoria_2026-12-05.md e fechamento de T-06:**
+   - Remova o arquivo não rastreado docs/02_mentoria_2026-12-05.md e registre em docs/prompts.md que as decisões da T-06 foram consolidadas diretamente a partir da documentação oficial da disciplina e das evidências técnicas já verificadas (sem necessidade de manter o arquivo de ata).
+   - Atualize a linha de status da T-06 em specs/tasks.md de forma coerente com a conclusão/dispensa da ata e registre todas as decisões consolidadas:
+     - **P01, P02, P17 (L22, L23, L13):** bucket tcg, RAW_PREFIX=raw/, BCB_PREFIX_INCLUDE_GROUP_ID=true (raw/bcb_ptax/group_id=24448/ e raw/bcb_cdi/group_id=24448/), fuso estrito America/Sao_Paulo (UTC-3).
+     - **P03 (H22):** PUT condicional (If-None-Match: *) suportado no RustFS (confirmado via storage-check).
+     - **P04 (L1):** textos literais e métricas das 5 perguntas do dashboard:
+       1) "Quais cartas da minha coleção mais valorizaram e quais mais desvalorizaram desde o início da coleta?" (variação % em BRL entre D0 e DN por carta/acabamento, decomposta em carta, câmbio e cruzado; filtro market_price > US$ 1 em D0).
+       2) "Na minha coleção, o produto selado guardou valor melhor que as cartas avulsas?" (índice base 100 em D0 comparando média dos produtos selados vs. soma dos preços das cartas de raridade Double Rare em diante).
+       3) "Qual coleção da turma valorizou mais no período?" (valor total da coleção em BRL — soma de market_price_brl de 1 exemplar de cada carta — em índice base 100 por coleção + PTAX em base 100 no mesmo gráfico).
+       4) "Onde está concentrado o valor de cada coleção?" (participação % de cada raridade no valor total em DN + quantidade de cartas necessárias para somar 80% do valor total).
+       5) "Quais cartas da turma deram mais retorno para o risco assumido?" (retorno acumulado vs. volatilidade/desvio-padrão dos retornos diários para cartas com preço > US$ 5).
+     - **P05 (L2):** contrato tcg/gold_turma/carteira/group_id=24448/carteira.parquet com colunas data (DATE), group_id (INTEGER), carteira (VARCHAR: selado, cesta_raras, propria, dolar, cdi), valor_brl (DOUBLE), retorno_acumulado (DOUBLE: (valor_brl / 1000.0) - 1), taxa_venda (DOUBLE: cenário oficial 0.15, permitindo sensibilidade 0.0 no dashboard).
+     - **P06 (L16):** referência market_price; na Silver e nas médias do dashboard, nulos permanecem NULL (nunca zero) e são ignorados; na avaliação diária das carteiras, usa-se o último preço conhecido/observado (carry-forward) sinalizando no painel sem inventar valor na Silver.
+     - **P07 (L9, L14):** D0 = primeiro dia de coleta ativa registrado na série histórica no data lake; DN = último dia com dados coletados disponíveis no momento da consulta ao dashboard.
+     - **P08 (L10):** cesta_raras = R$ 100,00 em D0 para cada uma das 10 cartas de maior market_price em D0, comprando apenas unidades inteiras; sobra de caixa de cada R$ 100,00 rende 100% do CDI; sem rebalanceamento dinâmico.
+     - **P09:** taxa de venda de 15% (taxa_venda = 0.15) incide apenas sobre a venda bruta na liquidação diária de cartas avulsas e selados (unidades * market_price * (1 - taxa_venda) * PTAX_compra); na compra em D0 usa-se PTAX de Venda sem taxa de marketplace; dolar e cdi são isentos.
+     - **P10 e P15 (L17):** PTAX boletim de Fechamento; conversão de preços no fato/dashboard usa PTAX de Venda; carteiras usam PTAX de Venda na compra em D0 e PTAX de Compra na liquidação diária; fins de semana/feriados usam fechamento do dia útil anterior via ASOF JOIN (nunca futuro).
+     - **L18:** SGS série 12 retorna % ao dia (ex.: 0.050788 = 0,050788% ao dia); acúmulo por juros compostos diários (1 + taxa_dia / 100) apenas em dias úteis (sábados, domingos e feriados sem rendimento).
+     - **P11 e P12:** decomposição r_brl = r_usd + r_cambio + (r_usd * r_cambio), com r_usd = (Preco_USD_DN / Preco_USD_D0) - 1 e r_cambio = (PTAX_DN / PTAX_D0) - 1; filtro > US$ 1 em D0 na Pergunta 1 e > US$ 5 na Pergunta 5.
+     - **L12 BCB:** sem limite rígido publicado; uma chamada diária com janela de 7 dias atende sem risco de bloqueio.
+     - **P23:** imutabilidade total do raw/; a captura de 05/12 às 00:54 (build de 04/12 em dt=2026-12-05) permanece intacta e a adequação da data de negócio é tratada na transformação para Silver/Gold.
+     - **P24:** coleta diária agendada para 18:00 BRT (21:00 UTC), após a atualização do TCGCSV (~20:00 UTC) e o fechamento da PTAX (~13:00 BRT).
+     - **P25:** arquivo diário histórico de preços do TCGCSV (desde 08/02/2024) classificado como extensão opcional de "ir além", mantendo o pipeline principal apoiado na série própria auditável.
+     - **Carteira propria:** definição livre pela aluna, desde que justificada e registrada formalmente em ADR (ADR-009) antes do primeiro cálculo automatizado.
+
+2. **T-07 — Atualizar specs/spec.md e specs/plan.md:**
+   - Atualize specs/spec.md e specs/plan.md incorporando todas as definições acima, substituindo pendências/hipóteses já fechadas e mantendo explicitamente aberto apenas o ADR-009 (escolha da carteira propria).
+
+3. **T-18 — Fechar o agendador diário (18:00 BRT):**
+   - Implemente/configure de forma segura e auditável a automação de agendamento diário para 18:00 (America/Sao_Paulo) (script/wrapper idempotente com log local em .pfl/ e comando/instrução de registro no Agendador de Tarefas do Windows / ambiente da aluna), com testes unitários em pytest sem rede e sem escrita remota.
+   - Atualize os status de T-06, T-07 e T-18 em specs/tasks.md e prepare o bloco de registro para docs/prompts.md.
+   - NÃO faça git commit nem git push sem a minha revisão.
+
+[E] Exemplos
+- docs/02_mentoria_2026-12-05.md removido com segurança, sem afetar outros arquivos.
+- specs/spec.md e specs/plan.md atualizados e alinhados sem pendências que bloqueiem a Silver (T-19 a T-22).
+- Wrapper/configuração do agendador diário às 18:00 BRT testado localmente sem segredos.
+
+[A] Ajustes
+- Nunca leia, abra ou exiba valores de .env ou credenciais/segredos em código, logs, testes, docs, prompts ou respostas.
+- Não execute comandos destrutivos nem sobrescreva/apague objetos no RustFS.
+- Pare ao final da execução e aguarde minha revisão antes de commitar ou fazer push.
+
+[T] Tipo de saída
+Responda em português com:
+1. Resumo da exclusão de docs/02_mentoria_2026-12-05.md, atualizações em specs/spec.md e specs/plan.md (T-07) e automação de agendamento (T-18).
+2. Resultado de uv run pytest, uv run ruff check . e uv run ruff format --check .
+3. Bloco de registro pronto para acrescentar em docs/prompts.md.
+4. Checklist de validação antes do meu commit.
+
+[E] Extras
+Pare ao final desta resposta e aguarde minha revisão antes de commitar ou avançar.
+```
+
+**T-06: decisões consolidadas, sem ata separada.** As decisões da T-06 foram consolidadas diretamente a partir das diretrizes da disciplina e das evidências técnicas já verificadas (docs/fontes.md e os gates T-12 e T-17). O rascunho de pauta e ata `docs/02_mentoria_2026-12-05.md`, nunca versionado, foi removido por pedido da aluna. As decisões estão no prompt acima e em `specs/spec.md` §4.2.
+
+**Arquivos gerados ou alterados:**
+- `docs/02_mentoria_2026-12-05.md`: removido (não rastreado).
+- `specs/spec.md` (T-07): glossário; RF-01 a RF-19 com as decisões; CA-10.1, CA-11.1, CA-11.2, CA-15.1, CA-17.1 e CA-18.1 revisados; CA-15.5 novo (`cesta_raras`); RNF-02, RNF-13 e RNF-15; §4 reescrita (fatos F15 a F19, decisões, itens encerrados e o que continua aberto).
+- `specs/plan.md` (T-07): E06, E10, E13, E18, E20 a E22; §4.1 a §4.7; riscos RT-01 a RT-04, RT-07, RT-09, RT-11 e RT-13 novo; §6 reescrita.
+- `specs/tasks.md`: status de T-06, T-07, T-11, T-18 e T-24 a T-38; §3 (bloqueios) e §4 (cronograma).
+- `docs/fontes.md`: L12 (BCB), L16, L17, L18 e §4 apontando para as decisões.
+- `src/pfl/scheduler.py` (novo): `run_daily` (trava, log e auditoria em `.pfl/`) e o comando de registro no Agendador.
+- `src/pfl/cli.py`: subcomandos `daily` e `schedule-command`.
+- `src/pfl/config.py` e `.env.example`: padrões `RAW_PREFIX=raw/`, `BCB_PREFIX_INCLUDE_GROUP_ID=true` e UTC−3.
+- `tests/test_scheduler.py` (novo, 15 testes) e `tests/test_cli.py` (expectativas com o layout novo).
+- `README.md`: prefixos e seção da coleta diária agendada.
+
+**Decisões de implementação e pontos levantados para a revisão:**
+- Fuso: deslocamento fixo UTC−3, equivalente a America/Sao_Paulo desde 2019 (Decreto nº 9.772/2019), porque o `tzdata` não está instalado no Windows e instalar dependência exige confirmação.
+- **ADR-008 necessário:** no build de 04/12 a booster box (`654137`) custava US$ 369,16 × PTAX de venda 5,6934 ≈ R$ 2.101,77, acima de R$ 1.000. Pelo CA-15.3, a carteira `selado` precisa do fallback do ADR-008.
+- D0 pela data de referência: com P07 e P23 juntos, o D0 atual é 2026-12-04 (build contido em `dt=2026-12-05`).
+- Interpretações registradas: o corte da Pergunta 5 é medido em D0; "carta" = `productId` + `subTypeName` com `Rarity`, exceto Code Card; `gold_turma` publica só o cenário oficial 0.15; desempate da `cesta_raras` por `productId` e `subTypeName`; silver e gold em `silver/<tabela>/group_id=24448/` e `gold/<tabela>/group_id=24448/`.
+- O registro da tarefa no Agendador de Tarefas não foi executado: altera o ambiente e fica com a aluna.
+
+**Verificação:**
+- `uv run pytest`: 130 testes passaram, 15 deles novos.
+- `uv run ruff check .` e `uv run ruff format --check .`: saída 0.
+- `uv run python -m pfl schedule-command`: imprimiu o registro às 18:00, sem aviso de fuso (máquina em UTC−3) e sem executar nada.
+
+**Prompt de aprovação do bloco (literal):**
+
+```text
+[C] Personagem
+Você é um engenheiro de dados sênior atuando em Spec-Driven Development (SDD) no repositório individual do aluno na disciplina Data Collection and Storage (MBA em Engenharia de Dados — Mackenzie, Professor Afonso). Estamos na Etapa 6 (implementação acelerada em blocos coesos e auditáveis) para a coleção ME02: Phantasmal Flames (groupId = 24448, sigla PFL). Não execute comandos destrutivos nem exponha segredos.
+
+[R] Pedido
+Leia AGENTS.md, docs/01_objetivos_negocio.md, docs/fontes.md, specs/spec.md, specs/plan.md, specs/tasks.md e docs/prompts.md, e execute em dois passos integrados:
+
+**Passo 1 — Aprovação e commit do bloco T-06, T-07 e T-18:**
+1. Aprovo as escolhas feitas na execução anterior com as seguintes observações:
+   - Manter ADR-008 (booster box 654137 acima de R$ 1.000 no selado) e ADR-009 (carteira propria) abertos, registrando explicitamente que não bloqueiam a camada Silver.
+   - Confirmar D0 = 2026-12-04 pela data de negócio, recorte de US$ 5 em D0 na Pergunta 5, definição de "carta" (par productId + subTypeName com raridade preenchida, sem Code Card), publicação de gold_turma com taxa_venda = 0.15 (permitindo sensibilidade 0.0 no dashboard), desempate na cesta_raras por productId e subTypeName, e prefixos propostos silver/<tabela>/group_id=24448/ e gold/<tabela>/group_id=24448/.
+2. Atualize o gate de aprovação (2026-12-05) e o registro em docs/prompts.md (incluindo este prompt literal), e marque T-06 e T-07 como ✅ em specs/tasks.md (mantendo T-18 em 🔄 até o registro da tarefa agendada no Windows pela aluna).
+3. Rode uv run pytest, uv run ruff check . e uv run ruff format --check ., verifique que .env e .pfl/ não entram no stage nem no commit, e faça o git commit (SEM git push) desse bloco.
+
+**Passo 2 — Implementação da camada Silver (T-19 a T-22):**
+4. Implemente o núcleo da camada Silver para group_id=24448 (PFL) conforme specs/spec.md, specs/plan.md e specs/tasks.md:
+   - Modelos/validações em Pydantic para produtos, preços TCGCSV, PTAX e CDI (SGS 12);
+   - Preservação de market_price nulo como NULL (nunca zero) e registro auditável de rejeições e lacunas/datas de negócio (incluindo o caso de data do build vs. data da partição/coleta, sem alterar raw/);
+   - Comando/rotina idempotente de reconstrução (rebuild-silver) escrevendo sob o prefixo da Silver com PUT condicional / sem sobrescrita destrutiva e sem tocar em raw/;
+   - Testes unitários em pytest (sem rede e sem escrita remota) e atualização de status das tarefas da Silver concluídas em specs/tasks.md.
+5. Rode novamente uv run pytest, uv run ruff check . e uv run ruff format --check ., deixe o novo bloco da Silver pronto para commit (SEM commitar ainda e SEM git push) e prepare o registro para docs/prompts.md.
+
+[E] Exemplos
+- Commit do Passo 1 concluído de forma limpa com .env e .pfl/ ignorados/fora do Git.
+- rebuild-silver testado com pytest, preservando NULL em market_price e registrando rejeições/lacunas sem modificar raw/.
+
+[A] Ajustes
+- Nunca leia, abra ou exiba valores de .env ou credenciais/segredos em código, logs, testes, docs, prompts ou respostas.
+- Nunca apague ou sobrescreva objetos em raw/ e não execute git push.
+- Pare ao final e aguarde minha revisão antes de commitar o Passo 2 ou avançar.
+
+[T] Tipo de saída
+Responda em português com:
+1. Resumo do commit do Passo 1 (hash, arquivos e status de T-06/T-07/T-18).
+2. Resumo da implementação da camada Silver no Passo 2 (módulos, regras de nulos/rejeições/lacunas e rebuild-silver).
+3. Resultado de uv run pytest, uv run ruff check . e uv run ruff format --check . e estado do git status.
+4. Bloco de registro pronto para docs/prompts.md e checklist antes do commit do Passo 2.
+
+[E] Extras
+Pare ao final desta resposta e aguarde minha revisão antes de commitar ou avançar.
+
+e veja se eu já posso rodar uv run python -m pfl schedule-command
+```
+
+**Decisões aprovadas pela aluna (2026-12-05):**
+- ADR-008 (fallback do `selado`, booster box `654137` acima de R$ 1.000) e ADR-009 (`propria`) continuam abertos e **não bloqueiam a camada Silver**.
+- D0 = 2026-12-04 pela data de negócio; corte de US$ 5 medido em D0 na Pergunta 5; "carta" = `productId` + `subTypeName` com `Rarity` preenchida, sem Code Card; `gold_turma` com `taxa_venda = 0.15` (sensibilidade 0.0 no dashboard); desempate da `cesta_raras` por `productId` e `subTypeName`; prefixos `silver/<tabela>/group_id=24448/` e `gold/<tabela>/group_id=24448/`.
+- Registradas em `specs/spec.md` §4.2 ("Confirmações da revisão da aluna") e §4.4.
+
+**Status em `specs/tasks.md`:** T-06 e T-07 ✅; T-18 🔄 até a aluna registrar a tarefa no Agendador de Tarefas do Windows.
+
+**Gate:** aprovado pela aluna em 2026-12-05.
+
+**Commit:** `feat(T-18): consolida decisoes da T-06, revisa spec e plano (T-07) e cria coleta diaria agendada [RF-01] [RNF-02]`

@@ -3,6 +3,10 @@
 Comandos deste bloco:
 - `collect` (T-16): coleta idempotente das fontes para a data D em `raw/`.
 - `storage-check` (T-17): diagnóstico do RustFS num prefixo de teste.
+- `daily` (T-18): o `collect` de todas as fontes com trava e log local em `.pfl/`, para o
+  Agendador de Tarefas. Saída 4 = outra execução diária em andamento.
+- `schedule-command` (T-18): imprime, sem executar, o comando que registra a tarefa
+  diária das 18:00 no Agendador de Tarefas do Windows.
 
 Trava de segurança: sem `--allow-remote-write`, nenhum comando acessa a rede nem o
 armazenamento; `collect` só mostra o plano (chaves e fontes configuradas).
@@ -18,6 +22,7 @@ A configuração nunca é impressa; mensagens de erro não contêm valores (T-09
 from __future__ import annotations
 
 import argparse
+import shutil
 import sys
 import time
 import uuid
@@ -31,6 +36,13 @@ from pfl.config import ConfigError, Settings, load_settings
 from pfl.http import HttpClient, UrllibHttpClient
 from pfl.raw_layout import RawLayout, RunManifest, Source, TargetOutcome, collection_date
 from pfl.raw_writer import RawWriter
+from pfl.scheduler import (
+    DEFAULT_STATE_DIR,
+    local_offset_warning,
+    register_task_command,
+    run_daily,
+    verify_task_command,
+)
 from pfl.sources import TCGCSV_MIN_INTERVAL_SECONDS
 from pfl.storage import make_s3_client, storage_check
 
@@ -66,6 +78,19 @@ def build_parser() -> argparse.ArgumentParser:
     check = sub.add_parser("storage-check", help="diagnóstico do RustFS (T-17)")
     check.add_argument("--test-prefix", required=True, help="prefixo de teste autorizado")
     check.add_argument("--allow-remote-write", action="store_true")
+
+    daily = sub.add_parser("daily", help="coleta diária agendada: collect com trava e log")
+    daily.add_argument(
+        "--allow-remote-write",
+        action="store_true",
+        help="autoriza rede e escrita no RustFS (sem ele: registra só o plano)",
+    )
+    daily.add_argument("--state-dir", type=Path, default=DEFAULT_STATE_DIR)
+
+    sub.add_parser(
+        "schedule-command",
+        help="imprime (sem executar) o comando de registro da tarefa diária das 18:00",
+    )
     return parser
 
 
@@ -195,6 +220,31 @@ def run_storage_check(
     return EXIT_OK if ok else EXIT_FAILURE
 
 
+def run_schedule_command(
+    out: TextIO,
+    *,
+    repo_dir: Path | None = None,
+    uv_executable: str | None = None,
+    local_offset: Any = None,
+) -> int:
+    repo_dir = (repo_dir or Path.cwd()).resolve()
+    uv_executable = uv_executable or shutil.which("uv")
+    if not uv_executable:
+        print("uv não encontrado no PATH; instale o uv ou informe o caminho.", file=out)
+        return EXIT_USAGE
+    if local_offset is None:
+        local_offset = datetime.now().astimezone().utcoffset()
+    print("# Registro da coleta diária (T-18). NÃO foi executado: revise e rode no", file=out)
+    print("# PowerShell da aluna, a partir de qualquer pasta.", file=out)
+    warning = local_offset_warning(local_offset)
+    if warning:
+        print(f"# {warning}", file=out)
+    print(register_task_command(repo_dir, uv_executable), file=out)
+    print("# Conferência (só leitura):", file=out)
+    print(verify_task_command(), file=out)
+    return EXIT_OK
+
+
 def main(
     argv: Sequence[str] | None = None,
     *,
@@ -207,6 +257,34 @@ def main(
 ) -> int:
     out = out or sys.stdout
     args = build_parser().parse_args(argv)
+    if args.command == "schedule-command":
+        return run_schedule_command(out)
+    if args.command == "daily":
+        collect_args = argparse.Namespace(
+            date=None,
+            source="all",
+            allow_remote_write=args.allow_remote_write,
+            manifest_dir=args.state_dir / "manifests",
+        )
+
+        def collect(stream: TextIO) -> int:
+            try:
+                settings = settings_loader()
+            except ConfigError as exc:
+                print(str(exc), file=stream)
+                return EXIT_USAGE
+            return run_collect(
+                collect_args,
+                settings,
+                client_factory=client_factory,
+                http=http or UrllibHttpClient(),
+                clock=clock,
+                out=stream,
+                sleep=sleep,
+            )
+
+        return run_daily(collect, state_dir=args.state_dir, clock=clock, out=out)
+
     try:
         settings = settings_loader()
     except ConfigError as exc:

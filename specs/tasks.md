@@ -2,7 +2,7 @@
 
 > Coleção: **ME02: Phantasmal Flames**. `groupId = 24448`. Sigla **PFL**.
 > Etapa 5 do SDD. Fontes: [AGENTS.md](../AGENTS.md), [00_persona.md](../docs/00_persona.md), [01_objetivos_negocio.md](../docs/01_objetivos_negocio.md), [spec.md](spec.md) e [plan.md](plan.md).
-> Convenções do texto: **[F]** marca fato, **[H]** marca `hipótese, validação pendente` e **[L]** marca `LACUNA`. Os IDs RF, RNF, CA, E, RT, L e H seguem os da spec e do plano.
+> Convenções do texto: **[F]** marca fato, **[D]** marca decisão consolidada na T-06 (spec.md §4.2), **[H]** marca `hipótese, validação pendente` e **[L]** marca `LACUNA`. Os IDs RF, RNF, CA, E, RT, L e H seguem os da spec e do plano.
 
 ---
 
@@ -34,20 +34,20 @@
 | T-04 | Plano de arquitetura | E01 a E22 | T-03 | ✅ |
 | T-05 | Plano de tarefas (este arquivo) | todas | T-04 | ✅ |
 | **Bloco A: mentoria e fundação** | | | | |
-| T-06 | Levar a pauta e registrar as respostas da mentoria | RNF-15 | T-05 | ⬜ (05/12) |
-| T-07 | Atualizar spec e plano com as respostas da mentoria | RF-01 a RF-19 | T-06 | ⛔ até a mentoria |
+| T-06 | Levar a pauta e registrar as respostas da mentoria | RNF-15 | T-05 | ✅ decisões consolidadas em 05/12 (ata dispensada) |
+| T-07 | Atualizar spec e plano com as respostas da mentoria | RF-01 a RF-19 | T-06 | ✅ |
 | T-08 | Esqueleto do projeto (uv, pacote, ruff, pytest) 🔐 | RNF-12, RNF-14 | T-05 | ✅ |
 | T-09 | Configuração segura com pydantic-settings | RNF-06, RNF-07 | T-08 | ✅ |
 | **Bloco B: proteção de `raw/` e coleta** | | | | |
 | T-10 | Gravador idempotente em `raw/` (PUT se ausente) | RF-04, RNF-01, RNF-03 | T-09 | ✅ |
-| T-11 | Layout de chaves e metadados de coleta | RF-05, RNF-11 | T-10 | ✅ (parametrizada: L13, L22, L23; revisar na T-07) |
+| T-11 | Layout de chaves e metadados de coleta | RF-05, RNF-11 | T-10 | ✅ (padrões alinhados na T-07: L13, L22, L23) |
 | T-12 | Inspeção das fontes e fixtures reais 🔐 | RF-01 a RF-03 (L3) | T-08 | ✅ (docs/fontes.md e fixtures reais) |
 | T-13 | Coletor TCGCSV (`group_id=24448`) | RF-01, RNF-13 | T-11, T-12 | ✅ revalidada com fixtures reais |
 | T-14 | Coletor PTAX (com janela de datas) | RF-02 | T-11, T-12 | ✅ revalidada com fixtures reais (L17 na silver) |
 | T-15 | Coletor CDI (SGS 12) | RF-03 | T-11, T-12 | ✅ revalidada com fixtures reais (L18 na silver) |
 | T-16 | CLI `collect` e idempotência ponta a ponta | RF-04, RF-05, RNF-01 | T-13 a T-15 | ✅ |
 | T-17 | Verificação de compatibilidade com o RustFS da turma 🔐 | RF-04 (H22) | T-16 | ✅ (2026-12-05: PUT condicional suportado, modo `conditional`) |
-| T-18 | Agendador diário e primeira coleta real 🔐 | RF-01 a RF-03, RNF-02 | T-17 | ⚠️ primeira coleta feita (2026-12-05); agendador pendente |
+| T-18 | Agendador diário e primeira coleta real 🔐 | RF-01 a RF-03, RNF-02 | T-17 | 🔄 `pfl daily` e comando de registro prontos; falta a aluna registrar a tarefa |
 | **Bloco C: `silver/`** | | | | |
 | T-19 | Modelos Pydantic da silver | RF-06 | T-12 | ⬜ |
 | T-20 | Construtor silver, rejeições e linhagem | RF-06, RNF-11 | T-19, T-11 | ⬜ |
@@ -55,24 +55,24 @@
 | T-22 | `rebuild-silver`: comando único, atômico e determinístico | RF-07, RNF-04, RNF-05 | T-20, T-21 | ⬜ |
 | **Bloco D: `gold/`** | | | | |
 | T-23 | Dimensões e fatos base em esquema estrela (DuckDB) | RF-08 | T-22 | ⬜ |
-| T-24 | Conversão USD→BRL pela PTAX | RF-09 | T-23 | ⚠️ H12, L17 |
-| T-25 | Decomposição em efeitos carta, câmbio e cruzado | RF-10 | T-24 | ⚠️ H13, H14 |
-| T-26 | Filtros de US$ 1 e US$ 5 e exclusão de Code Card | RF-11 | T-23 | ⚠️ L15, L19 |
+| T-24 | Conversão USD→BRL pela PTAX | RF-09 | T-23 | ⬜ |
+| T-25 | Decomposição em efeitos carta, câmbio e cruzado | RF-10 | T-24 | ⬜ |
+| T-26 | Filtros de US$ 1 e US$ 5 e exclusão de Code Card | RF-11 | T-23 | ⬜ |
 | **Bloco E: carteiras de R$ 1.000** | | | | |
-| T-27 | Motor de simulação, caixa rendendo CDI e carteiras `cdi` e `dolar` | RF-15 | T-24 | ⚠️ L9, L14, L18, H15 |
-| T-28 | Taxa de venda: parâmetro e cenários com e sem taxa | RF-17 | T-27 | ⚠️ H16, H17, L8 |
-| T-29 | Carteira `selado` (booster box inteira e fallback por ADR-008) | RF-15 | T-27, T-28 | ⚠️ L20, ADR-008 |
-| T-30 | Carteira `cesta_raras` | RF-15 | T-27, T-28 | ⛔ L10, ADR-010 |
+| T-27 | Motor de simulação, caixa rendendo CDI e carteiras `cdi` e `dolar` | RF-15 | T-24 | ⬜ |
+| T-28 | Taxa de venda: parâmetro e cenários com e sem taxa | RF-17 | T-27 | ⬜ |
+| T-29 | Carteira `selado` (booster box inteira e fallback por ADR-008) | RF-15 | T-27, T-28 | ⚠️ ADR-008 necessário (booster box ≈ R$ 2.101 em 04/12) |
+| T-30 | Carteira `cesta_raras` | RF-15 | T-27, T-28 | ⬜ (regra P08) |
 | T-31 | Bloqueio da `propria` sem ADR | RF-16 (CA-16.1) | T-27 | ⬜ |
 | T-32 | ADR-009 da carteira `propria` (escrito e aprovado pela aluna) | RF-16, OBJ-03 | T-31 | ⬜ (decisão da aluna) |
 | T-33 | Implementação da carteira `propria` | RF-15, RF-16 (CA-16.2) | T-32 | ⛔ ADR-009 |
 | **Bloco F: dashboard** | | | | |
 | T-34 | Base do dashboard: moeda BRL/USD, período e lacunas | RF-12, RF-14, RNF-08, RNF-09 | T-24, T-21 | ⬜ |
 | T-35 | Imagem e link do TCGplayer | RF-13 | T-34 | ⬜ |
-| T-36 | As 5 perguntas | RF-12, RF-11 | T-34, T-26, T-27 | ⛔ L1 |
-| T-37 | Visões entre coleções (Silvers dos colegas) | RF-12, R7 | T-34 | ⛔ L1, L22 |
+| T-36 | As 5 perguntas | RF-12, RF-11 | T-34, T-26, T-27 | ⬜ |
+| T-37 | Visões entre coleções (Silvers dos colegas) | RF-12, R7 | T-34 | ⚠️ verificar onde ler os dados dos colegas |
 | **Bloco G: turma, auditorias e entrega** | | | | |
-| T-38 | Publicador `gold_turma/carteira/` 🔐 | RF-18 | T-27 a T-29 | ⛔ L2, L22 |
+| T-38 | Publicador `gold_turma/carteira/` 🔐 | RF-18 | T-27 a T-29 | ⬜ (contrato L2 definido) |
 | T-39 | Auditoria de segredos | RNF-06, RNF-07 | T-08 | ⬜ (recorrente) |
 | T-40 | Auditoria de reprodutibilidade (clone limpo e README) | RNF-04, RNF-14 | T-22, T-34 | ⬜ |
 | T-41 | Etapa 7: ATAM, ADRs e matriz de rastreabilidade | RNF-16, OBJ-07 | T-38 a T-40 | ⬜ |
@@ -85,16 +85,16 @@
 ### Bloco A: mentoria e fundação
 
 #### T-06: Levar a pauta e registrar as respostas da mentoria
-- **Entregável:** as respostas da mentoria de **05/12/2026** registradas em `docs/prompts.md` (ou num arquivo de ata, se a aluna preferir), item por item da pauta da Etapa 3 e de L21 a L23 e H22.
+- **Entregável:** as decisões de **05/12/2026** registradas em `docs/prompts.md`, item por item da pauta da Etapa 3 e de L21 a L23 e H22. **Ata separada dispensada:** as decisões foram consolidadas a partir das diretrizes da disciplina e das evidências verificadas, e o rascunho `docs/02_mentoria_2026-12-05.md` (nunca versionado) foi removido.
 - **Atende:** RNF-15; OBJ-08.
 - **Verificação:** cada item da pauta tem uma das três situações: **respondido** (com a resposta e a origem), **adiado** (com o motivo) ou **continua lacuna**. Nenhum item fica sem situação.
-- **Depende de:** T-05. **Status:** ⬜ (data fixa: 05/12/2026).
+- **Depende de:** T-05. **Status:** ✅ concluída em 2026-12-05 (gate aprovado pela aluna). Todos os itens têm situação: respondidos por decisão ou por fato (spec.md §4.2 e §4.3), com o ADR-009 aberto por decisão e o ADR-008 necessário pelos dados (spec.md §4.4).
 
 #### T-07: Atualizar spec e plano com as respostas da mentoria
 - **Entregável:** uma revisão de `specs/spec.md` e `specs/plan.md` que transforma as lacunas e hipóteses respondidas em fatos com origem, e atualiza os status deste arquivo.
 - **Atende:** RF-01 a RF-19 (as lacunas afetadas).
-- **Verificação:** um `git diff` mostra cada L ou H respondido movido para Fatos com origem "mentoria 05/12/2026". As tarefas ⛔ e ⚠️ afetadas mudam de status.
-- **Depende de:** T-06. **Status:** ⛔ até a mentoria.
+- **Verificação:** um `git diff` mostra cada L ou H respondido movido para Fatos ou Decisões com a origem "T-06, 05/12/2026" (spec.md §4.2 e §4.3). As tarefas ⛔ e ⚠️ afetadas mudam de status.
+- **Depende de:** T-06. **Status:** ✅ concluída em 2026-12-05 (gate aprovado pela aluna, com as confirmações da spec.md §4.2). `specs/spec.md` (§0, RF-01 a RF-19, RNF-02, RNF-13, RNF-15 e §4) e `specs/plan.md` (E06, E10, E13, E18, E20 a E22, §4, §5 e §6) revisados em 2026-12-05.
 
 #### T-08: Esqueleto do projeto 🔐
 - **Entregável:**
@@ -137,8 +137,8 @@
   - manifesto por execução.
 - **Atende:** RF-05, RNF-11. **ADR:** ADR-002 (bruto como recebido).
 - **Verificação:** pytest: chaves geradas para as 3 fontes começam pelos prefixos certos (CA-05.1); a mesma entrada gera sempre a mesma chave; os metadados estão presentes no objeto gravado (moto).
-- **Pendências:** o particionamento `dt=` é [H] H11. O fuso de D é [L] L13. A inclusão de `group_id=24448` nos prefixos de PTAX e CDI é [L] L23. A chave fica parametrizada para mudar sem refatoração.
-- **Depende de:** T-10. **Status:** ✅ concluída em 2026-12-05. Implementada parametrizada (H11, L13, L22, L23), revisável depois da T-07.
+- **Decisões [D] (T-07):** particionamento `dt=` pela data D (H11); fuso UTC−3 (L13); `group_id=24448` também em PTAX e CDI (L23); `RAW_PREFIX=raw/` no bucket `tcg` (L22).
+- **Depende de:** T-10. **Status:** ✅ concluída em 2026-12-05. Implementada parametrizada; na T-07 os padrões da configuração passaram a ser `RAW_PREFIX=raw/`, `BCB_PREFIX_INCLUDE_GROUP_ID=true` e UTC−3.
 
 #### T-12: Inspeção das fontes e fixtures reais 🔐
 - **Entregável:**
@@ -163,14 +163,14 @@
 - **Verificação:** pytest com fixtures:
   1. Dia útil: objeto gravado.
   2. Resposta sem boletim (fim de semana ou feriado): o bruto é gravado como recebido, sem erro e sem valor inventado (CA-02.2).
-- **Pendências:** tipo de cotação e boletim [L] L17, que serão aplicados só na silver e na gold, sem afetar a coleta.
+- **Regra [D] L17:** Fechamento; venda para preços e compra em D0, compra para liquidação. Aplicada só na silver e na gold, sem afetar a coleta.
 - **Depende de:** T-11, T-12. **Status:** ✅ concluída em 2026-12-05. Revalidada com as fixtures reais (dia útil e fim de semana com `value` vazio); recurso `CotacaoMoedaPeriodo` com todos os boletins.
 
 #### T-15: Coletor CDI (SGS 12)
 - **Entregável:** um coletor CDI com janela de datas, gravando o bruto via T-10 e T-11.
 - **Atende:** RF-03 (CA-03.1).
 - **Verificação:** pytest com fixture: objeto novo sob `tcg/raw/bcb_cdi/` para D, com metadados.
-- **Pendências:** unidade e convenção [L] L18, que afetam só a silver e as carteiras.
+- **Regra [D] L18:** % ao dia, acúmulo composto só em dias úteis. Afeta só a silver e as carteiras.
 - **Depende de:** T-11, T-12. **Status:** ✅ concluída em 2026-12-05. Revalidada com as fixtures reais, inclusive o 404 "Value(s) not found" do SGS, que não grava.
 
 #### T-16: CLI `collect` e idempotência ponta a ponta
@@ -186,19 +186,22 @@
 - **Entregável:** um comando de diagnóstico, por exemplo `python -m pfl storage-check`. Num **prefixo de teste autorizado**, ele confere conexão, PUT condicional (H22) e leitura de metadados, sem gravar nada em `tcg/raw/` real.
 - **Atende:** RF-04; RT-02, RT-03.
 - **Verificação:** a saída indica "PUT condicional suportado: sim/não" e qual modo o gravador vai usar. O resultado é registrado (fecha H22). O comando não apaga nada fora do prefixo de teste, e nenhuma credencial aparece na saída.
-- **Pendências:** o prefixo autorizado e a convenção da turma [L] L22, L23.
+- **Parâmetros:** prefixo de teste `tmp/pfl-24448-check/`; convenção da turma decidida na T-06 (L22, L23).
 - **Depende de:** T-16. **Status:** ✅ concluída em 2026-12-05. Executada com autorização da aluna, no prefixo `tmp/pfl-24448-check/`: conexão, gravação, PUT condicional (H22 confirmada, modo `conditional`) e metadados legíveis. O RustFS devolve os nomes de metadados com outra caixa (`Check`), e a leitura passou a ignorar maiúsculas. Parâmetros informados pela aluna: L22 `RAW_PREFIX=raw/` (bucket `tcg`), L23 `true`, L13 `-3`.
 
 #### T-18: Agendador diário e primeira coleta real 🔐
-- **Entregável:** uma tarefa no Agendador do Windows (ou cron) que roda `collect --source all` uma vez por dia, mais a primeira coleta real das 3 fontes no RustFS.
+- **Entregável:**
+  - o subcomando `python -m pfl daily`, que roda o `collect` de todas as fontes com trava local (`.pfl/daily.lock`), log em `.pfl/logs/daily_AAAA-MM-DD.log` e auditoria em `.pfl/logs/daily_runs.jsonl`;
+  - o subcomando `python -m pfl schedule-command`, que imprime sem executar o comando de registro da tarefa `PFL-24448-coleta-diaria` às **18:00** (America/Sao_Paulo) no Agendador de Tarefas do Windows;
+  - a primeira coleta real das 3 fontes no RustFS.
 - **Atende:** RF-01 a RF-03, RNF-02, RNF-13. **ADR:** ADR-005 (agendador).
 - **Verificação:**
   1. Os objetos de D aparecem sob os 3 prefixos no RustFS.
   2. Uma reexecução manual em D não muda a listagem nem os ETags.
   3. A tarefa agendada aparece no agendador com o horário definido.
   4. O log não contém segredos.
-- **Prioridade:** **máxima depois da T-17** (RT-01, RT-04). Cada dia sem esta tarefa pode ser uma lacuna permanente [H] H2.
-- **Depende de:** T-17. **Status:** ⚠️ parcial. A primeira coleta real foi feita em 2026-12-05 (4 objetos em `raw/`, reexecução com saída 3 e ETags idênticos). Lacuna registrada: o `dt=2026-12-05` do TCGCSV contém o build de 04/12 (coleta às 00:54 de Brasília); a decisão fica para a T-07. Falta a tarefa no Agendador do Windows, que exige confirmação da aluna (alteração do ambiente) e o horário recomendado em docs/fontes.md §4.
+- **Prioridade:** **máxima depois da T-17** (RT-01, RT-04). Cada dia sem coleta perde os produtos daquele dia; os preços só voltariam pelo arquivo opcional do TCGCSV (P25).
+- **Depende de:** T-17. **Status:** 🔄 em revisão. Critérios 1, 2 e 4: cumpridos (primeira coleta de 2026-12-05 com 4 objetos em `raw/`, reexecução com saída 3 e ETags idênticos; `pfl daily` testado sem segredos no log). Critério 3: falta a aluna registrar a tarefa com o comando de `schedule-command` (alteração do ambiente, AGENTS.md §2.2) e conferir com `Get-ScheduledTaskInfo`. A coleta de 05/12 às 00:54 com o build de 04/12 fica intacta em `raw/` (decisão P23).
 
 ### Bloco C: `silver/`
 
@@ -206,7 +209,7 @@
 - **Entregável:** modelos `produtos`, `precos`, `ptax`, `cdi`, `rejeicoes` e `lacunas`, baseados **só** nos campos confirmados na T-12.
 - **Atende:** RF-06.
 - **Verificação:** pytest: registros válidos das fixtures passam; registros sintéticos inválidos (campo faltante, tipo errado, preço negativo) são rejeitados com o motivo.
-- **Pendências:** campo de preço de referência [L] L16 (o modelo guarda os campos de preço disponíveis e a escolha fica para a gold).
+- **Regras [D]:** o modelo guarda todos os campos de preço confirmados; `market_price` é a referência (L16) e nulos ficam NULL, nunca zero (P06). Os preços guardam D e a data de referência do build (P23).
 - **Depende de:** T-12. **Status:** ⬜.
 
 #### T-20: Construtor silver, rejeições e linhagem
@@ -250,45 +253,45 @@
   1. Dia útil: BRL = USD × PTAX(D) (CA-09.1).
   2. Sábado: usa a PTAX de D−1 com a flag marcada (CA-09.2).
   3. Sem boletim anterior: BRL nulo e lacuna registrada (CA-09.3).
-- **Pendências:** a regra do dia anterior é [H] H12. Tipo de cotação [L] L17. A regra fica parametrizada até a T-07.
+- **Regra [D] P10:** boletim de Fechamento, cotação de venda; dia sem boletim usa o Fechamento anterior por `ASOF JOIN`, nunca futuro.
 - **Depende de:** T-23. **Status:** ⚠️.
 
 #### T-25: Decomposição em efeitos carta, câmbio e cruzado
 - **Entregável:** `fato_efeitos` por produto e por par de datas, com aritmética Decimal.
 - **Atende:** RF-10 (CA-10.1, CA-10.2); E13. **ADR:** ADR-006 (Decimal e tolerância).
 - **Verificação:** pytest:
-  1. O caso sintético do CA-10.1 dá 10,00 / 5,00 / 1,00 e total 16,00.
+  1. O caso sintético do CA-10.1 dá `r_usd` 0,20, `r_cambio` 0,10, cruzado 0,02 e `r_brl` 0,32 (em R$: 10,00 / 5,00 / 1,00 e total 16,00).
   2. Teste de propriedade: a soma dos efeitos é igual ao total, dentro da tolerância, em pares aleatórios (CA-10.2).
-- **Pendências:** a fórmula é [H] H13 e a tolerância é [H] H14. A fórmula fica isolada numa função, para trocar facilmente se a mentoria definir outra.
+- **Regra [D] P11:** `r_brl = r_usd + r_cambio + r_usd · r_cambio`; tolerância 0,01 (plano E13).
 - **Depende de:** T-24. **Status:** ⚠️.
 
 #### T-26: Filtros de US$ 1 e US$ 5 e exclusão de Code Card
 - **Entregável:** funções ou visões de consulta com o filtro de preço mínimo (limite e regra de borda parametrizados) e a exclusão de Code Card.
 - **Atende:** RF-11 (CA-11.1, CA-11.2).
 - **Verificação:** pytest com o conjunto sintético do CA-11.1: o Code Card fica fora; o resultado do filtro de US$ 5 é subconjunto do de US$ 1 (CA-11.2); há testes nas bordas 1,00 e 5,00 conforme a regra configurada.
-- **Pendências:** identificação do Code Card [L] L15; onde cada filtro se aplica, a data e a regra de borda [L] L19.
+- **Regra [D] P12:** corte estrito em D0, `> US$ 1` na Pergunta 1 e `> US$ 5` na Pergunta 5; Code Card por `Rarity == "Code Card"` [F].
 - **Depende de:** T-23. **Status:** ⚠️.
 
 ### Bloco E: carteiras de R$ 1.000
 
 #### T-27: Motor de simulação, caixa rendendo CDI e carteiras `cdi` e `dolar`
-- **Entregável:** o subcomando `simulate --d0 D0 --dn DN`, com D0 e DN obrigatórios e sem valor padrão. Gera `dim_carteira` e `fato_carteira_diaria`, com o caixa rendendo CDI e as carteiras `cdi` e `dolar`.
+- **Entregável:** o subcomando `simulate`, com D0 e DN derivados dos dados por padrão [D] P07 e `--d0`/`--dn` opcionais para testes. Gera `dim_carteira` e `fato_carteira_diaria`, com o caixa rendendo CDI e as carteiras `cdi` e `dolar`.
 - **Atende:** RF-15 (CA-15.1, CA-15.4); E13, E21.
 - **Verificação:** pytest com séries sintéticas:
   1. As carteiras valem R$ 1.000,00 no D0 (CA-15.1).
   2. O caixa em DN bate com um recálculo independente do CDI composto (CA-15.4).
   3. A carteira `dolar` reconverte pela PTAX diária.
-  4. Sem `--d0` ou `--dn`, a execução falha com mensagem clara.
-- **Pendências:** D0 e DN [L] L9, L14; convenção do CDI [L] L18; custo de câmbio [H] H15.
+  4. Sem `--d0`/`--dn`, D0 é a primeira data de referência com preços e DN a última com dados; sem nenhum dado, a execução falha com mensagem clara.
+- **Regras [D]:** D0/DN (P07); CDI % a.d. composto em dias úteis (L18); `dolar` compra pela PTAX de venda e é avaliada pela de compra, sem outro custo (P09, P10).
 - **Depende de:** T-24. **Status:** ⚠️.
 
 #### T-28: Taxa de venda e cenários com e sem taxa
-- **Entregável:** liquidação em DN em dois cenários, `com_taxa` (lendo `SALE_FEE_RATE`, padrão 0,15) e `sem_taxa` (0).
+- **Entregável:** avaliação de liquidação diária em dois cenários, `taxa_venda` 0,15 (lendo `SALE_FEE_RATE`) e 0,0.
 - **Atende:** RF-17 (CA-17.1, CA-17.2); E22.
 - **Verificação:** pytest:
   1. Um valor de V gera o líquido V×(1−0,15) no cenário com taxa e V no cenário sem taxa (CA-17.1).
   2. Com `SALE_FEE_RATE=0.10` fictício, o cenário com taxa usa 0,10 e o sem taxa continua em 0 (CA-17.2).
-- **Pendências:** base de incidência [H] H16; isenção de `dolar` e `cdi` [H] H17; taxa na compra [L] L8. Tudo fica parametrizado.
+- **Regra [D] P09:** taxa só na venda bruta de cartas e selados; compra sem taxa; `dolar` e `cdi` isentas.
 - **Depende de:** T-27. **Status:** ⚠️.
 
 #### T-29: Carteira `selado`
@@ -298,15 +301,15 @@
   1. X = 300 gera 3 unidades e caixa de 100 (CA-15.2).
   2. X = 1.200 sem ADR-008 faz a execução falhar com a mensagem "fallback requer ADR-008" (CA-15.3).
   3. Com ADR-008 presente, o resultado marca "fallback usado".
-- **Pendências:** identificação da booster box [L] L20 (vem da T-12).
+- **Dados:** booster box = `productId 654137` [F]. No build de 04/12, ≈ R$ 2.101,77 (> R$ 1.000): o **ADR-008** precisa existir antes desta tarefa, ou a carteira falha pelo CA-15.3.
 - **Depende de:** T-27, T-28. **Status:** ⚠️.
 
 #### T-30: Carteira `cesta_raras`
-- **Entregável:** montagem da cesta de cartas raras conforme o ADR-010.
+- **Entregável:** montagem da cesta [D] P08: R$ 100,00 para cada uma das 10 cartas de maior `market_price` em D0, em unidades inteiras, sobra no caixa rendendo CDI, sem rebalanceamento. A regra é registrada no ADR-010 na T-41.
 - **Atende:** RF-15. **ADR:** ADR-010 (critério da cesta).
 - **Verificação:** pytest: a cesta montada com dados sintéticos segue exatamente o critério do ADR-010; o valor no D0 é R$ 1.000,00 (ativos mais caixa).
-- **Pendências:** critério, quantidade, pesos e rebalanceamento [L] L10.
-- **Depende de:** T-27, T-28. **Status:** ⛔ até L10 e o ADR-010.
+- **Verificação adicional:** CA-15.5 da spec.
+- **Depende de:** T-27, T-28. **Status:** ⬜.
 
 #### T-31: Bloqueio da `propria` sem ADR
 - **Entregável:** uma verificação no simulador. Sem o arquivo do ADR-009 aprovado, a `propria` sai com status "bloqueada: ADR ausente" e as outras 4 carteiras continuam sendo simuladas. **Esta tarefa não implementa nenhuma lógica de estratégia.**
@@ -348,15 +351,15 @@
 - **Entregável:** uma visão por pergunta, com os filtros da T-26 onde a pergunta exigir.
 - **Atende:** RF-12 (CA-12.1), RF-11.
 - **Verificação:** existem 5 visões; um checklist por pergunta (respondida em BRL, em USD e com imagem e link) segue OBJ-01; há um teste de consulta por pergunta com dados sintéticos.
-- **Pendências:** texto das perguntas [L] L1 e aplicação dos filtros [L] L19.
-- **Depende de:** T-34, T-26, T-27. **Status:** ⛔ até L1.
+- **Regras:** texto literal e métricas na spec RF-12 [D] L1; filtros da T-26.
+- **Depende de:** T-34, T-26, T-27. **Status:** ⬜.
 
 #### T-37: Visões entre coleções
 - **Entregável:** leitura somente leitura dos Silvers dos colegas e/ou de `gold_turma/`, tolerante a dados ausentes.
 - **Atende:** RF-12; R7; RT-12.
 - **Verificação:** pytest: com a fonte dos colegas ausente ou fora do padrão, a visão mostra um aviso e o app não quebra; nenhum caminho de código grava fora da área da aluna.
-- **Pendências:** quais perguntas comparam coleções [L] L1; prefixos [L] L22.
-- **Depende de:** T-34. **Status:** ⛔ até L1 e L22.
+- **Pendências:** as perguntas 3, 4 e 5 comparam coleções [D] L1; onde ler os dados dos colegas (áreas no bucket `tcg` ou `gold_turma/`) é verificado no início da tarefa, em modo somente leitura.
+- **Depende de:** T-34. **Status:** ⚠️.
 
 ### Bloco G: turma, auditorias e entrega
 
@@ -364,8 +367,8 @@
 - **Entregável:** o subcomando `publish-turma`, que valida a saída contra o contrato da turma e grava só na área da aluna.
 - **Atende:** RF-18 (CA-18.1); OBJ-06.
 - **Verificação:** pytest: uma saída fora do contrato é recusada antes de gravar; com moto, nenhuma chave fora da área da aluna é escrita ou apagada. Depois disso, publicação real autorizada.
-- **Pendências:** contrato [L] L2; área da aluna [L] L22. **A publicação fica sujeita ao contrato da turma: sem L2, a tarefa não começa.**
-- **Depende de:** T-27 a T-29. **Status:** ⛔.
+- **Contrato [D] L2:** `gold_turma/carteira/group_id=24448/carteira.parquet` com `data`, `group_id`, `carteira`, `valor_brl`, `retorno_acumulado` e `taxa_venda` (spec RF-18).
+- **Depende de:** T-27 a T-29. **Status:** ⬜.
 
 #### T-39: Auditoria de segredos (recorrente)
 - **Entregável:** um checklist executado antes de cada commit de código e uma auditoria final.
@@ -402,21 +405,14 @@
 
 ## 3. Bloqueios e dependências de lacunas
 
+Revisado na T-07 (2026-12-05). As lacunas L1 a L23 e as hipóteses de regra foram encerradas (spec.md §4.2 e §4.3).
+
 | Tarefa | Bloqueio ou dependência | Destrava com |
 |---|---|---|
-| T-07 | Respostas da mentoria | Mentoria de 05/12/2026 (T-06) |
-| T-11 | L13 (fuso), L23 (prefixo PTAX/CDI); H11 | Mentoria; o código fica parametrizado |
-| T-17, T-18 | L22, L23, H22 e autorização de escrita no RustFS | Mentoria e aprovação da aluna |
-| T-14, T-15 | L17, L18 (afetam a silver e a gold, não a coleta) | Mentoria ou T-12 |
-| T-24 | H12, L17 | Mentoria |
-| T-25 | H13, H14 | Mentoria |
-| T-26 | L15, L19 | T-12 e mentoria |
-| T-27, T-28 | L9, L14, L18, H15, H16, H17, L8 | Mentoria |
-| T-29 | L20; ADR-008 se precisar de fallback | T-12 e decisão da aluna |
-| T-30 | L10, ADR-010 | Mentoria e decisão da aluna |
-| T-33 | **ADR-009 aprovado (bloqueio obrigatório da spec)** | T-32 |
-| T-36, T-37 | L1, L19, L22 | Mentoria |
-| T-38 | **L2 (contrato da turma)**, L22 | Professor ou turma |
+| T-18 | Registro da tarefa no Agendador de Tarefas (alteração do ambiente) | Aluna, com o comando de `pfl schedule-command` |
+| T-29 | **ADR-008** (booster box acima de R$ 1.000 nos dados de 04/12) | Decisão da aluna |
+| T-33 | **ADR-009 aprovado (bloqueio obrigatório da spec, aberto por decisão)** | T-32 |
+| T-37 | Onde ler os dados das outras coleções | Verificação somente leitura no início da T-37 |
 
 ---
 
@@ -427,13 +423,13 @@ Proposta: [H], ajustável pela aluna.
 | Data | Tarefas | Marco |
 |---|---|---|
 | 04/12 | T-05 (este arquivo) | — |
-| **05/12** | **T-06 mentoria**, T-07, T-08, T-09 | Mentoria |
-| 06/12 | T-10 a T-16; T-17 e **T-18 (início da coleta real)** | Coleta diária no ar |
-| 07/12 | T-19 a T-22 | Silver reconstruível |
-| 08/12 | T-23 a T-26 | Gold em estrela |
-| 09/12 | T-27 a T-29, T-31, T-32 | Carteiras base e ADR-009 |
-| 10/12 | T-30, T-33, T-34, T-35 | Carteiras completas e dashboard base |
-| 11/12 | T-36 a T-40 | Dashboard completo e auditorias |
+| **05/12** | **T-06 mentoria**, T-07, T-08 a T-17, **T-18 (coleta real e agendador)** | Mentoria e coleta no ar |
+| 06/12 | T-19 a T-22 | Silver reconstruível |
+| 07/12 | T-23 a T-26 | Gold em estrela |
+| 08/12 | T-27 a T-29, T-31, T-32 (ADR-008 e ADR-009) | Carteiras base |
+| 09/12 | T-30, T-33, T-34, T-35 | Carteiras completas e dashboard base |
+| 10/12 | T-36 a T-38 | Dashboard completo e publicação na turma |
+| 11/12 | T-39, T-40 | Auditorias |
 | **12/12** | T-41, **T-42 até 23h59** | **Entrega final** |
 
-Com a coleta começando em 06/12, a série própria do TCGCSV terá no máximo cerca de 7 dias até a entrega (RT-04). Isso precisa aparecer no dashboard e na análise das carteiras.
+Com a coleta começando em 05/12 (data de referência 04/12), a série própria do TCGCSV terá no máximo cerca de 9 datas de referência até a entrega (RT-04). Isso precisa aparecer no dashboard e na análise das carteiras.

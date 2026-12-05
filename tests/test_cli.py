@@ -65,8 +65,8 @@ def test_dry_run_nao_acessa_rede_nem_armazenamento(settings_env, tmp_path):
     code, out = run(["collect", "--date", "2026-12-05"], http=http, factory_calls=calls)
     assert code == EXIT_OK
     assert http.calls == [] and calls == []
-    assert "tcg/raw/tcgplayer/group_id=24448/dt=2026-12-05/products.json" in out
-    assert "tcg/raw/bcb_cdi/dt=2026-12-05/cdi.json" in out
+    assert "raw/tcgplayer/group_id=24448/dt=2026-12-05/products.json" in out
+    assert "raw/bcb_cdi/group_id=24448/dt=2026-12-05/cdi.json" in out
     assert not (tmp_path / ".pfl").exists()
     assert_no_secrets(out)
 
@@ -154,13 +154,13 @@ def test_falha_parcial_e_reexecucao_grava_uma_unica_vez(settings_env, s3):
     assert {k: v for k, v in final.items() if k in after_failure} == after_failure
 
 
-# T-16, critério 3: tudo sob tcg/raw/ (CA-05.1).
+# T-16, critério 3: tudo sob raw/ (CA-05.1), com o layout decidido na T-07.
 
 
 def test_todos_os_objetos_ficam_sob_raw(settings_env, s3):
     run(["collect", "--date", "2026-12-05", "--allow-remote-write"], s3=s3)
     keys = list(snapshot(s3))
-    assert keys and all(k.startswith("tcg/raw/") for k in keys)
+    assert keys and all(k.startswith("raw/") for k in keys)
 
 
 def test_fonte_unica(settings_env, s3):
@@ -168,7 +168,7 @@ def test_fonte_unica(settings_env, s3):
         ["collect", "--date", "2026-12-05", "--source", "ptax", "--allow-remote-write"], s3=s3
     )
     assert code == EXIT_OK
-    assert list(snapshot(s3)) == ["tcg/raw/bcb_ptax/dt=2026-12-05/ptax.json"]
+    assert list(snapshot(s3)) == ["raw/bcb_ptax/group_id=24448/dt=2026-12-05/ptax.json"]
 
 
 # storage-check (preparação da T-17).
@@ -182,7 +182,7 @@ def test_storage_check_exige_autorizacao_explicita(settings_env):
     assert "--allow-remote-write" in out
 
 
-@pytest.mark.parametrize("prefix", ["tcg/raw/teste/", "tcg/", "", "sem-barra", "../fora/"])
+@pytest.mark.parametrize("prefix", ["raw/teste/", "raw/", "", "sem-barra", "../fora/"])
 def test_storage_check_recusa_prefixo_em_raw_ou_invalido(settings_env, s3, prefix):
     code, out = run(["storage-check", "--test-prefix", prefix, "--allow-remote-write"], s3=s3)
     assert code == EXIT_USAGE

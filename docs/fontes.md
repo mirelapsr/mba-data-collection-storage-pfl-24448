@@ -54,7 +54,7 @@
 | **L20**: como identificar a booster box | **Fechada pelos dados** | `productId 654137`, "Phantasmal Flames Booster Box". Não confundir com `655281` "Booster Box Case". A regra de identificação (id fixo ou nome exato) é decisão da T-07 |
 | **L12**: termos de uso do TCGCSV | **Fechada** | User-Agent próprio obrigatório; cerca de 100 ms entre requisições; uma sincronização a cada 24 h; até 10.000 requisições por dia; atualização diária perto de **20:00 UTC** (docs e página inicial). O coletor espera 0,25 s entre requisições |
 | **H2**: um dia perdido não é recuperável | **Refutada em parte** | O FAQ informa um **arquivo diário de preços desde 2024-02-08** (`https://tcgcsv.com/archive/tcgplayer/prices-AAAA-MM-DD.ppmd.7z`, formato 7z). Os preços de um dia perdido podem ser recuperados; os produtos, não. Usar o arquivo exige dependência nova (7z) e decisão registrada, além de cuidado com as regras de uso: baixar o mesmo arquivo repetidas vezes pode levar a bloqueio |
-| **L16**: campo de preço de referência | **Continua lacuna** | Os dados oferecem `low`, `mid`, `market` e `directLow`. O `marketPrice` veio nulo em 1 de 242. Decisão da mentoria ou da T-07 |
+| **L16**: campo de preço de referência | **Fechada por decisão (T-07)** | Os dados oferecem `low`, `mid`, `market` e `directLow`. O `marketPrice` veio nulo em 1 de 242. Referência: `marketPrice`; nulos ficam NULL (spec.md §4.2) |
 
 ---
 
@@ -85,8 +85,8 @@ https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriod
 
 ### 2.4 Lacunas
 - **L3** (PTAX): **fechada**.
-- **L17** (compra ou venda, e qual boletim): **continua lacuna**, mas não bloqueia a coleta, porque todos os boletins são gravados.
-- **L12** (limites do BCB): **continua lacuna**. Não foi encontrada documentação de limites.
+- **L17** (compra ou venda, e qual boletim): **fechada por decisão na T-07**: boletim de Fechamento; venda para preços e compra em D0; compra para liquidação (spec.md §4.2). Todos os boletins continuam gravados.
+- **L12** (limites do BCB): não foi encontrada documentação de limites. **Decisão na T-07:** sem limite rígido publicado; uma chamada diária com janela de 7 dias (spec.md §4.2).
 
 ---
 
@@ -109,11 +109,11 @@ https://api.bcb.gov.br/dados/serie/bcdata.sgs.12/dados?formato=json&dataInicial=
 
 ### 3.3 Lacunas
 - **L3** (SGS 12): **fechada** pelo padrão do catálogo e pela resposta real.
-- **L18** (unidade e convenção): **continua lacuna**. O valor `0.050788` é compatível com uma taxa **% ao dia** [H], mas a página oficial de metadados não pôde ser lida. Confirmar na mentoria ou manualmente no navegador.
+- **L18** (unidade e convenção): o valor `0.050788` é compatível com uma taxa **% ao dia**; a página oficial de metadados não pôde ser lida por acesso automatizado. **Decisão na T-07:** % ao dia, acúmulo composto só em dias úteis (spec.md §4.2).
 
 ---
 
-## 4. Recomendações para a T-18 (agendamento) [H]
+## 4. Recomendações para a T-18 (agendamento): adotadas na T-07 (decisão P24)
 
 - Rodar **uma vez por dia, depois de 20:00 UTC (17:00 em Brasília)**, quando o TCGCSV já atualizou e o PTAX de D já tem o Fechamento. Uma sugestão é 18:00 em Brasília, que mantém a data D igual em UTC-3 e em UTC.
 - A janela de 7 dias para PTAX e CDI cobre a defasagem de publicação e os fins de semana.

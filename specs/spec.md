@@ -3,7 +3,8 @@
 > Coleção: **ME02: Phantasmal Flames**. `groupId = 24448`. Sigla **PFL**.
 > Etapa 3 do SDD. Fontes: [AGENTS.md](../AGENTS.md), [docs/00_persona.md](../docs/00_persona.md) e [docs/01_objetivos_negocio.md](../docs/01_objetivos_negocio.md).
 > Este documento define **o quê** o sistema deve fazer e com que qualidade. **Como** fazer (arquitetura, C4, bibliotecas, nomes de tabelas e módulos) fica para o `specs/plan.md` (Etapa 4).
-> Convenções do texto: **[F]** marca fato com origem, **[H]** marca `hipótese, validação pendente` e **[L]** marca `LACUNA`.
+> Convenções do texto: **[F]** marca fato com origem, **[D]** marca decisão consolidada na T-06 (origem: diretrizes da disciplina consolidadas pela aluna em 2026-12-05, registro em [docs/prompts.md](../docs/prompts.md)), **[H]** marca `hipótese, validação pendente` e **[L]** marca `LACUNA`.
+> **Revisão T-07 (2026-12-05):** as lacunas e hipóteses respondidas na T-06 foram incorporadas ao texto e movidas para a §4. Continua aberto, por decisão, **apenas o ADR-009** (carteira `propria`). A §4.4 lista o que ainda depende de dado ou de ADR sem bloquear a `silver/`.
 
 ---
 
@@ -11,14 +12,19 @@
 
 | Termo | Significado nesta spec |
 |---|---|
-| **D** | Data de referência de uma coleta (data civil da execução). Fuso horário: [L] L13 |
-| **D0** | Data inicial da simulação das carteiras. Valor: [L] L9 |
-| **DN** | Data final de avaliação da simulação (último dia com dados). Regra exata: [L] L14 |
+| **D** | Data da coleta: data civil da execução no fuso **America/Sao_Paulo (UTC−3)** [D] L13. É a partição `dt=` de `raw/` |
+| **Data de referência** | Data de negócio de um registro. No TCGCSV é a data (UTC) do build servido no momento da coleta, que pode ser anterior a D (P23). Na PTAX e no CDI é a data do boletim ou da taxa |
+| **D0** | Primeiro dia de coleta ativa registrado na série do data lake: a menor data de referência com preços TCGCSV válidos na `silver/` [D] L9. Com os dados atuais, **D0 = 2026-12-04** (data de negócio do build contido em `dt=2026-12-05`), confirmado pela aluna em 2026-12-05 |
+| **DN** | Último dia com dados coletados disponíveis no momento da consulta ao dashboard [D] L14 |
 | **Execução** | Uma rodada do coletor para uma fonte e uma data D |
 | **Boletim PTAX** | Cotação USD/BRL publicada pelo Banco Central para um dia útil |
 | **Lacuna** | Data, fonte ou produto sem dado válido, registrado como tal e nunca preenchido silenciosamente |
-| **Code Card** | Produto da coleção do tipo "Code Card" (código digital). A regra para identificá-lo nos dados é [L] L15 |
-| **Taxa de venda** | Percentual descontado na venda de itens da coleção. Parâmetro de 15% [F]. Sensibilidade com 0% [F] |
+| **Code Card** | Produto com `extendedData` `Rarity == "Code Card"` (4 produtos na PFL) [F] docs/fontes.md §1.5 |
+| **Carta** | Produto com `Rarity` preenchida, exceto Code Card. A unidade de preço é o par `productId` + `subTypeName` (carta/acabamento) [F] docs/fontes.md §1.3 |
+| **Selado** | Produto sem `Rarity` nem `Number` (25 na PFL: booster box, ETB, blisters, bundles, cases) [F] docs/fontes.md §1.4 |
+| **Preço de referência** | `marketPrice` do TCGplayer, em USD (`market_price`) [D] L16 |
+| **PTAX** | Boletim de **Fechamento** do dia. **Venda** para converter preços e para comprar em D0; **Compra** para liquidar as carteiras [D] L17 |
+| **Taxa de venda** | 15% (`taxa_venda = 0.15`, cenário oficial) sobre a venda bruta de cartas e selados; sensibilidade com 0,0 [D] P09 |
 
 ---
 
@@ -31,13 +37,13 @@ Formato: cada RF indica os objetivos atendidos (OBJ-xx), a origem e um ou mais c
 #### RF-01: Coletar produtos e preços da coleção 24448 no TCGplayer via TCGCSV
 - **Objetivos:** OBJ-01, OBJ-02, OBJ-04
 - **Origem:** [F] AGENTS.md §1.2; prompt da Etapa 3
-- **Descrição:** uma vez por dia, obter os **produtos** (com nome, imagem e URL do TCGplayer) e os **preços** do `group_id = 24448` e gravar a resposta bruta, como recebida, em `tcg/raw/tcgplayer/group_id=24448/...`.
-- **Pendências:** endpoints, categoria, campos e formato da resposta são [L] L3. Qual campo de preço é usado como referência (por exemplo market, low, mid) é [L] L16.
+- **Descrição:** uma vez por dia, às **18:00 de Brasília** (21:00 UTC) [D] P24, obter os **produtos** (com nome, imagem e URL do TCGplayer) e os **preços** do `group_id = 24448` e gravar a resposta bruta, como recebida, no bucket `tcg` sob `raw/tcgplayer/group_id=24448/...` [D] L22.
+- **Fontes confirmadas:** endpoints, categoria (3), campos e envelope em [docs/fontes.md](../docs/fontes.md) §1 [F]. O preço de referência é o `marketPrice` [D] L16.
 
 **CA-01.1**
 - **Dado** um ambiente com credenciais válidas do RustFS e nenhuma coleta TCGplayer registrada para a data D,
 - **Quando** o coletor TCGplayer é executado em D,
-- **Então** existe pelo menos um objeto novo sob `tcg/raw/tcgplayer/group_id=24448/` associado à data D, com o conteúdo bruto da resposta, e com metadados de coleta (fonte, data D, timestamp da execução) consultáveis.
+- **Então** existe pelo menos um objeto novo sob `raw/tcgplayer/group_id=24448/` associado à data D, com o conteúdo bruto da resposta, e com metadados de coleta (fonte, data D, timestamp da execução) consultáveis.
 
 **CA-01.2**
 - **Dado** que a fonte TCGCSV responde com erro ou fica indisponível em D,
@@ -47,13 +53,13 @@ Formato: cada RF indica os objetivos atendidos (OBJ-xx), a origem e um ou mais c
 #### RF-02: Coletar a PTAX (USD/BRL) do Banco Central via API OData
 - **Objetivos:** OBJ-01, OBJ-02, OBJ-04
 - **Origem:** [F] AGENTS.md §1.2
-- **Descrição:** obter o boletim PTAX do dólar e gravar a resposta bruta em `tcg/raw/bcb_ptax/...`.
-- **Pendências:** recurso OData, parâmetros, tipo de cotação (compra ou venda) e qual boletim do dia usar (de fechamento ou intermediário) são [L] L3 e L17.
+- **Descrição:** obter os boletins PTAX do dólar (recurso `CotacaoMoedaPeriodo`, todos os boletins, janela de 7 dias) e gravar a resposta bruta em `raw/bcb_ptax/group_id=24448/...` [D] L23.
+- **Regras de uso [D] L17:** a `silver/` e a `gold/` usam o boletim de **Fechamento**. Conversão de preços e compra em D0: cotação de **venda**. Liquidação diária das carteiras: cotação de **compra**. Como todos os boletins ficam no bruto, mudar a regra não exige recoletar [F] docs/fontes.md §2.2.
 
 **CA-02.1**
 - **Dado** um dia útil D sem coleta PTAX registrada,
 - **Quando** o coletor PTAX é executado para D,
-- **Então** existe um objeto novo sob `tcg/raw/bcb_ptax/` associado a D, com a resposta bruta e os metadados de coleta.
+- **Então** existe um objeto novo sob `raw/bcb_ptax/group_id=24448/` associado a D, com a resposta bruta e os metadados de coleta.
 
 **CA-02.2**
 - **Dado** um dia D sem boletim PTAX publicado (fim de semana ou feriado),
@@ -63,19 +69,19 @@ Formato: cada RF indica os objetivos atendidos (OBJ-xx), a origem e um ou mais c
 #### RF-03: Coletar o CDI do Banco Central via SGS série 12
 - **Objetivos:** OBJ-02, OBJ-04
 - **Origem:** [F] AGENTS.md §1.2
-- **Descrição:** obter a série 12 do SGS (CDI) e gravar a resposta bruta em `tcg/raw/bcb_cdi/...`.
-- **Pendências:** URL, formato, unidade da taxa (% ao dia ou % ao ano) e janela de datas pedida em cada consulta são [L] L3 e L18.
+- **Descrição:** obter a série 12 do SGS (CDI), com janela de 7 dias, e gravar a resposta bruta em `raw/bcb_cdi/group_id=24448/...` [D] L23.
+- **Unidade e acúmulo [D] L18:** o valor é **% ao dia** (`0.050788` = 0,050788% a.d.). O acúmulo é composto, `∏(1 + taxa_dia / 100)`, **só nos dias úteis** com taxa publicada; sábados, domingos e feriados não rendem.
 
 **CA-03.1**
 - **Dado** que não existe coleta CDI registrada para a data D,
 - **Quando** o coletor CDI é executado em D,
-- **Então** existe um objeto novo sob `tcg/raw/bcb_cdi/` associado a D, com a resposta bruta e os metadados de coleta.
+- **Então** existe um objeto novo sob `raw/bcb_cdi/group_id=24448/` associado a D, com a resposta bruta e os metadados de coleta.
 
 #### RF-04: Garantir gravação idempotente e append-only em `raw/`
 - **Objetivos:** OBJ-04, OBJ-05
 - **Origem:** [F] AGENTS.md §1.3; prompt da Etapa 3
 - **Descrição:** para qualquer fonte, reexecutar a coleta na mesma data D nunca apaga nem sobrescreve objetos existentes em `raw/` e nunca gera uma segunda série para D.
-- **Pendências:** a regra que define quando duas coletas da mesma data são "a mesma série" (por exemplo chave por fonte e data, ou hash de conteúdo) fica para o plano. O comportamento observável é este:
+- **Regra:** a mesma série é a mesma chave (fonte, D), gravada com PUT condicional `If-None-Match: *`, suportado pelo RustFS da turma [F] H22, T-17. **Imutabilidade total:** um objeto de `raw/` nunca é corrigido no lugar, mesmo quando contém um build anterior a D (P23); a adequação da data de negócio é feita na `silver/`.
 
 **CA-04.1**
 - **Dado** que já existe uma coleta bruta gravada em `raw/` para a data D e a coleção 24448,
@@ -88,23 +94,23 @@ Formato: cada RF indica os objetivos atendidos (OBJ-xx), a origem e um ou mais c
 - **Então** a coleta de D é gravada uma única vez e a lacuna candidata de D é encerrada.
 
 **CA-04.3**
-- **Dado** o mesmo cenário de reexecução para PTAX (`tcg/raw/bcb_ptax/`) ou CDI (`tcg/raw/bcb_cdi/`),
+- **Dado** o mesmo cenário de reexecução para PTAX (`raw/bcb_ptax/group_id=24448/`) ou CDI (`raw/bcb_cdi/group_id=24448/`),
 - **Quando** o coletor é reexecutado,
 - **Então** valem os mesmos resultados do CA-04.1, ou seja, nenhum boletim ou taxa diária aparece em duplicidade na `silver/`.
 
 #### RF-05: Organizar as chaves de `raw/` por fonte e data
 - **Objetivos:** OBJ-04, OBJ-05, OBJ-07
 - **Origem:** [F] prefixos definidos no prompt da Etapa 3 e no README.md
-- **Descrição:** todo objeto bruto fica sob um destes prefixos:
-  - `tcg/raw/tcgplayer/group_id=24448/...`
-  - `tcg/raw/bcb_ptax/...`
-  - `tcg/raw/bcb_cdi/...`
-- **Pendências:** o restante da chave (particionamento por data, nome do arquivo, extensão) é [H] H11. A hipótese é uma partição pela data de coleta, a ser definida no plano.
+- **Descrição:** todo objeto bruto fica no bucket `tcg`, sob um destes prefixos [D] L22, L23:
+  - `raw/tcgplayer/group_id=24448/dt=AAAA-MM-DD/{products,prices}.json`
+  - `raw/bcb_ptax/group_id=24448/dt=AAAA-MM-DD/ptax.json`
+  - `raw/bcb_cdi/group_id=24448/dt=AAAA-MM-DD/cdi.json`
+- `dt` é a data D da coleta (UTC−3). Layout implementado e testado na T-11 [F].
 
 **CA-05.1**
 - **Dado** uma execução completa das três fontes em D,
 - **Quando** se listam os objetos gravados por essa execução,
-- **Então** todos os objetos estão sob um dos três prefixos acima, e nenhum objeto é gravado fora de `tcg/raw/` pelos coletores.
+- **Então** todos os objetos estão sob um dos três prefixos acima, e nenhum objeto é gravado fora de `raw/` pelos coletores.
 
 ### 1.2 Camada `silver/`
 
@@ -112,7 +118,8 @@ Formato: cada RF indica os objetivos atendidos (OBJ-xx), a origem e um ou mais c
 - **Objetivos:** OBJ-04, OBJ-05
 - **Origem:** [F] AGENTS.md §1.3
 - **Descrição:** transformar o bruto de cada fonte em tabelas Parquet tipadas. Cada registro é validado por um modelo Pydantic. Os registros inválidos vão para um relatório de rejeições com o motivo, e nunca são descartados em silêncio.
-- **Pendências:** os campos de cada modelo dependem de L3.
+- **Campos:** só os confirmados em [docs/fontes.md](../docs/fontes.md) [F]. Preço nulo na fonte (por exemplo `marketPrice` nulo) **permanece NULL**, nunca zero, e é ignorado nas médias [D] P06.
+- **Data de referência do TCGCSV [D] P23:** cada registro guarda D (partição) e a data de referência do build. A coleta de 05/12 às 00:54 (BRT) contém o build de 2026-12-04 20:04 UTC e recebe a data de referência 2026-12-04 [F] docs/prompts.md (T-17/T-18). A regra de derivação a partir dos metadados de coleta é detalhada na T-20.
 
 **CA-06.1**
 - **Dado** um bruto em `raw/` com N registros, dos quais K violam o modelo Pydantic,
@@ -151,8 +158,7 @@ Apagar a `silver/` para testar é permitido. Apagar `raw/` nunca é (AGENTS.md �
 #### RF-09: Converter USD para BRL pela PTAX, com regra para dias sem boletim
 - **Objetivos:** OBJ-01, OBJ-02
 - **Origem:** [F] AGENTS.md §1.4; prompt da Etapa 3
-- **Descrição:** todo valor em BRL é calculado como `preço_USD × PTAX`. Em datas sem boletim (fim de semana ou feriado), usa-se a PTAX do **último dia útil anterior com boletim publicado** [H] H12. A data do boletim efetivamente usado é guardada junto ao valor convertido.
-- **Pendências:** tipo de cotação (compra ou venda) [L] L17.
+- **Descrição:** todo preço em BRL no fato e no dashboard é `market_price_USD × PTAX_venda` do boletim de Fechamento [D] L17. Em datas sem boletim (fim de semana ou feriado), usa-se o Fechamento do **último dia útil anterior** por `ASOF JOIN`, **nunca uma data futura** [D] P10. A data do boletim efetivamente usado é guardada junto ao valor convertido.
 
 **CA-09.1**
 - **Dado** um preço em USD na data D, que é dia útil com boletim PTAX,
@@ -172,43 +178,41 @@ Apagar a `silver/` para testar é permitido. Apagar `raw/` nunca é (AGENTS.md �
 #### RF-10: Separar a valorização em BRL em efeito carta, efeito câmbio e efeito cruzado
 - **Objetivos:** OBJ-01, OBJ-02
 - **Origem:** [F] prompt da Etapa 3 (separação em efeitos carta, câmbio e cruzado)
-- **Descrição:** para um produto entre as datas t0 e t1, com `P` o preço em USD e `C` a PTAX:
-  - variação total em BRL: `P1·C1 − P0·C0`
-  - efeito carta: `(P1 − P0) · C0`
-  - efeito câmbio: `P0 · (C1 − C0)`
-  - efeito cruzado: `(P1 − P0) · (C1 − C0)`
+- **Descrição [D] P11:** para um produto entre D0 e DN, com `P` o preço em USD e `C` a PTAX:
+  - efeito carta: `r_usd = P_DN / P_D0 − 1`
+  - efeito câmbio: `r_cambio = PTAX_DN / PTAX_D0 − 1`
+  - efeito cruzado: `r_usd · r_cambio`
+  - retorno total em BRL: `r_brl = r_usd + r_cambio + r_usd · r_cambio = (P_DN·C_DN)/(P_D0·C_D0) − 1`
 
-  A soma dos três efeitos é algebricamente igual à variação total. Essa forma da decomposição é [H] H13: precisa ser confirmada contra a definição do enunciado.
+  A identidade é exata. Multiplicando cada termo por `P_D0 · C_D0`, obtém-se a mesma decomposição em R$.
 
 **CA-10.1**
 - **Dado** P0 = 10,00 USD, P1 = 12,00 USD, C0 = 5,00 e C1 = 5,50 (valores sintéticos, só para teste),
 - **Quando** a decomposição é calculada,
-- **Então** efeito carta = 10,00, efeito câmbio = 5,00, efeito cruzado = 1,00 e variação total = 16,00 BRL (66,00 − 50,00), com soma dos efeitos igual à variação total.
+- **Então** `r_usd` = 0,20, `r_cambio` = 0,10, cruzado = 0,02 e `r_brl` = 0,32 (66,00 / 50,00 − 1). Em R$ (× 50,00): 10,00 / 5,00 / 1,00, total 16,00.
 
 **CA-10.2**
 - **Dado** qualquer produto e qualquer par de datas na `gold/`,
 - **Quando** se compara a soma dos três efeitos com a variação total,
-- **Então** a diferença absoluta é ≤ tolerância de arredondamento. A tolerância é [H] H14, a definir no plano.
+- **Então** a diferença absoluta é ≤ tolerância de arredondamento definida no plano (E13).
 
 #### RF-11: Aplicar filtros de preço mínimo (US$ 1 e US$ 5) e excluir Code Card
 - **Objetivos:** OBJ-01, OBJ-02
 - **Origem:** [F] prompt da Etapa 3
-- **Descrição:** as análises e perguntas que exigirem isso aplicam o corte de preço mínimo de **US$ 1** e/ou **US$ 5** (comparação em USD) e excluem produtos do tipo **Code Card**.
-- **Pendências:**
-  - Quais perguntas usam qual filtro: [L] L1 e L19.
-  - Se o corte usa o preço em D0, em DN ou em todas as datas: [L] L19.
-  - Se o limite é inclusivo (≥) ou exclusivo (>): [L] L19.
-  - Como identificar um Code Card nos dados: [L] L15.
+- **Descrição [D] P12, L19:** os cortes comparam o `market_price` em USD e são **estritos (>)**:
+  - **Pergunta 1:** `market_price > US$ 1` em **D0**;
+  - **Pergunta 5:** `market_price > US$ 5`, também medido em **D0**.
+  - Code Card fica fora das análises de cartas, identificado por `Rarity == "Code Card"` [F] L15.
 
 **CA-11.1**
 - **Dado** um conjunto sintético com produtos de preço USD 0,50, 1,00, 3,00, 5,00 e 8,00 e um Code Card de USD 2,00,
 - **Quando** se aplicam o filtro de US$ 1 e a exclusão de Code Card,
-- **Então** o Code Card não aparece no resultado e os produtos abaixo de US$ 1 também não. O comportamento exato no limite (1,00 e 5,00) segue a regra de L19 e tem teste próprio.
+- **Então** o Code Card não aparece no resultado, nem os produtos de 0,50 e de 1,00 (corte estrito). Restam 3,00, 5,00 e 8,00.
 
 **CA-11.2**
 - **Dado** o mesmo conjunto,
 - **Quando** se aplica o filtro de US$ 5,
-- **Então** só restam os produtos acima ou iguais ao limite, conforme a regra de L19, e o resultado é um subconjunto do resultado do filtro de US$ 1.
+- **Então** só resta o produto de 8,00 (5,00 fica fora pelo corte estrito), e o resultado é um subconjunto do resultado do filtro de US$ 1.
 
 ### 1.4 Dashboard
 
@@ -216,7 +220,18 @@ Apagar a `silver/` para testar é permitido. Apagar `raw/` nunca é (AGENTS.md �
 - **Objetivos:** OBJ-01
 - **Origem:** [F] AGENTS.md §1.4
 - **Descrição:** o dashboard em Python tem uma visão por pergunta (5 no total), lendo a `gold/`. A moeda padrão é BRL, e um controle único alterna todas as visões para USD.
-- **Pendências:** texto e escopo das 5 perguntas [L] L1; biblioteca do dashboard (decisão do plano).
+- **As 5 perguntas, com o texto literal [D] L1:**
+
+| # | Pergunta (literal) | Métrica |
+|---|---|---|
+| 1 | "Quais cartas da minha coleção mais valorizaram e quais mais desvalorizaram desde o início da coleta?" | Variação % em BRL entre D0 e DN por carta/acabamento, decomposta em carta, câmbio e cruzado (RF-10). Filtro `market_price > US$ 1` em D0 |
+| 2 | "Na minha coleção, o produto selado guardou valor melhor que as cartas avulsas?" | Índice base 100 em D0: **média** do preço dos selados × **soma** dos preços das cartas de raridade Double Rare em diante (Double Rare, Ultra Rare, Illustration Rare, Special Illustration Rare e Mega Hyper Rare, conforme as raridades observadas em docs/fontes.md §1.4) |
+| 3 | "Qual coleção da turma valorizou mais no período?" | Valor total de cada coleção em BRL (soma de `market_price_brl` de 1 exemplar de cada carta) em índice base 100 por coleção, com a PTAX em base 100 no mesmo gráfico |
+| 4 | "Onde está concentrado o valor de cada coleção?" | Participação % de cada raridade no valor total em DN e quantidade de cartas necessárias para somar 80% do valor total |
+| 5 | "Quais cartas da turma deram mais retorno para o risco assumido?" | Retorno acumulado × volatilidade (desvio-padrão dos retornos diários) das cartas com `market_price > US$ 5` |
+
+- As perguntas 3, 4 e 5 envolvem as coleções da turma e leem os dados dos colegas em modo somente leitura (§4.4, item 3).
+- Biblioteca do dashboard: Streamlit (plano, E09).
 
 **CA-12.1**
 - **Dado** a `gold/` carregada e o dashboard aberto,
@@ -258,16 +273,18 @@ Apagar a `silver/` para testar é permitido. Apagar `raw/` nunca é (AGENTS.md �
 
 | Carteira | Regra | Origem / pendência |
 |---|---|---|
-| `selado` | Compra de **booster box em unidades inteiras** pelo preço convertido para BRL no D0. A sobra fica em caixa rendendo CDI. Se não houver booster box com preço válido no D0 ou se R$ 1.000 não comprarem nem uma unidade, aplica-se um **fallback documentado em ADR** | [F] prompt da Etapa 3. A identificação da booster box nos dados é [L] L20 |
-| `cesta_raras` | Compra de uma cesta de cartas raras da PFL | [F] AGENTS.md §1.5. Critério de raridade, quantidade de cartas e pesos são [L] L10 |
-| `propria` | Estratégia da aluna, **bloqueada até existir um ADR aprovado** (RF-16) | [F] AGENTS.md §1.5 |
-| `dolar` | Conversão de R$ 1.000 em USD pela PTAX do D0 e reconversão para BRL pela PTAX de cada dia | [F] AGENTS.md §1.5. Se há custo de câmbio: [H] H15 (sem custo) |
-| `cdi` | R$ 1.000 rendendo o CDI diário (série 12) de D0 a DN | [F] AGENTS.md §1.5. Convenção de acúmulo (dias úteis): [L] L18 |
+| `selado` | Compra de **booster box em unidades inteiras** pelo preço convertido para BRL no D0 (`market_price × PTAX_venda`). A sobra fica em caixa rendendo CDI. Se não houver booster box com preço válido no D0 ou se R$ 1.000 não comprarem nem uma unidade, aplica-se um **fallback documentado em ADR-008** | [F] prompt da Etapa 3. Booster box = `productId 654137` "Phantasmal Flames Booster Box" [F] L20. **Atenção:** no build de 04/12 o preço era US$ 369,16 × 5,6934 ≈ R$ 2.101,77, acima de R$ 1.000. Com esse dado, o fallback do ADR-008 será necessário (§4.4) |
+| `cesta_raras` | R$ 100,00 em D0 para **cada uma das 10 cartas de maior `market_price` em D0**, em unidades inteiras. A sobra de cada R$ 100,00 fica em caixa rendendo 100% do CDI. **Sem rebalanceamento** | [D] L10 (P08). Desempate e unidade de carta: plano §4.5 |
+| `propria` | Estratégia livre da aluna, justificada e registrada no **ADR-009 antes do primeiro cálculo automatizado** (RF-16) | [F] AGENTS.md §1.5. **Único item aberto por decisão** |
+| `dolar` | R$ 1.000 convertidos em USD pela PTAX de **venda** do D0 e avaliados todo dia pela PTAX de **compra**. Sem taxa de venda e sem outro custo além do spread compra/venda | [D] P09, P10, H15 |
+| `cdi` | R$ 1.000 rendendo o CDI diário (série 12) de D0 a DN, composto só em dias úteis | [D] L18 |
+
+- **Avaliação diária [D] P06, P09:** cartas e selados valem `unidades × market_price × (1 − taxa_venda) × PTAX_compra` em cada dia. Se faltar preço de um item num dia, usa-se o **último preço observado** (carry-forward), com sinalização no painel. O carry-forward é feito só na simulação; a `silver/` nunca recebe valor inventado (RF-19).
 
 **CA-15.1**
 - **Dado** a `gold/` com dados no D0,
 - **Quando** a simulação é executada,
-- **Então** as 5 carteiras têm valor total igual a R$ 1.000,00 no D0 (valor dos ativos mais caixa), e cada uma tem uma série diária de valor de D0 até DN.
+- **Então** em cada carteira o custo de aquisição dos ativos (pela PTAX de venda, sem taxa) mais o caixa é igual a R$ 1.000,00 no D0, e cada uma tem uma série diária de valor de D0 até DN. O valor de liquidação em D0 pode ficar abaixo de R$ 1.000 pelo spread compra/venda e, no cenário com taxa, pela taxa de venda.
 
 **CA-15.2 (`selado`)**
 - **Dado** uma booster box com preço de R$ X no D0, sendo X ≤ 1.000,
@@ -284,10 +301,15 @@ Apagar a `silver/` para testar é permitido. Apagar `raw/` nunca é (AGENTS.md �
 - **Quando** a simulação avança dia a dia,
 - **Então** o caixa em DN é igual a S acumulado pelo CDI do período, conferível por recálculo independente num teste.
 
+**CA-15.5 (`cesta_raras`)**
+- **Dado** as 10 cartas de maior `market_price` em D0, uma delas a R$ 30,00 e outra a R$ 150,00 (valores sintéticos),
+- **Quando** a carteira `cesta_raras` é montada,
+- **Então** a primeira recebe 3 unidades e R$ 10,00 de caixa, a segunda 0 unidades e R$ 100,00 de caixa, e a composição não muda até DN.
+
 #### RF-16: Bloquear a carteira `propria` até existir um ADR prévio
 - **Objetivos:** OBJ-03
 - **Origem:** [F] AGENTS.md §1.5; OBJ-03
-- **Descrição:** a carteira `propria` só é simulada se existir um ADR aprovado que descreva a estratégia. Sem ADR, ela aparece como "pendente de ADR" e não produz resultado.
+- **Descrição:** a carteira `propria` só é simulada se existir um ADR aprovado (ADR-009) que descreva a estratégia, escolhida livremente pela aluna e justificada [D]. Sem ADR, ela aparece como "pendente de ADR" e não produz resultado.
 
 **CA-16.1**
 - **Dado** um repositório sem o ADR da carteira `propria`,
@@ -302,15 +324,15 @@ Apagar a `silver/` para testar é permitido. Apagar `raw/` nunca é (AGENTS.md �
 #### RF-17: Aplicar a taxa de venda (15%) e a sensibilidade sem taxa
 - **Objetivos:** OBJ-02
 - **Origem:** [F] prompt da Etapa 3 ("taxa de venda", parâmetro de 15% e sensibilidade sem taxa); `SALE_FEE_RATE` em `.env.example`
-- **Descrição:** a taxa de venda é um **parâmetro configurável** (padrão 0,15). Toda simulação produz dois cenários: **com taxa** (parâmetro) e **sem taxa** (0). A taxa incide sobre o **valor bruto da venda dos itens da coleção** na liquidação [H] H16.
-- **Pendências:**
-  - Se as carteiras `dolar` e `cdi` também pagam a taxa: [H] H17 (não pagam, porque a taxa é de venda de itens).
-  - Se a taxa também incide em compras: [L] L8.
+- **Descrição [D] P09:** a taxa de venda é um **parâmetro configurável** (`SALE_FEE_RATE`, cenário oficial 0,15). Toda simulação produz dois cenários: **com taxa** (parâmetro) e **sem taxa** (0,0).
+  - Incide **só sobre a venda bruta** de cartas avulsas e selados, na liquidação diária: `unidades × market_price × (1 − taxa_venda) × PTAX_compra`.
+  - **Não incide na compra** em D0, feita pela PTAX de venda sem taxa de marketplace.
+  - As carteiras `dolar` e `cdi` são **isentas**.
 
 **CA-17.1**
 - **Dado** uma carteira `selado` com valor bruto de venda dos itens de R$ V em DN,
 - **Quando** a liquidação é simulada com taxa de 0,15,
-- **Então** o valor líquido dos itens é `V × (1 − 0,15)` e, no cenário sem taxa, é `V`.
+- **Então** o valor líquido dos itens é `V × (1 − 0,15)` e, no cenário sem taxa, é `V`; as carteiras `dolar` e `cdi` têm o mesmo valor nos dois cenários.
 
 **CA-17.2**
 - **Dado** a variável de configuração da taxa definida com outro valor (por exemplo 0,10),
@@ -320,13 +342,23 @@ Apagar a `silver/` para testar é permitido. Apagar `raw/` nunca é (AGENTS.md �
 #### RF-18: Publicar o resultado das carteiras em `gold_turma/carteira/`
 - **Objetivos:** OBJ-06
 - **Origem:** [F] AGENTS.md §1.3
-- **Descrição:** publicar o resultado das 5 carteiras, nos 2 cenários, em `gold_turma/carteira/`, no formato do contrato da turma.
-- **Pendências:** contrato [L] L2. Sem o contrato, este RF fica **bloqueado para implementação**.
+- **Descrição [D] L2:** publicar o resultado das 5 carteiras no contrato da turma, em `tcg/gold_turma/carteira/group_id=24448/carteira.parquet` (bucket `tcg`, chave `gold_turma/carteira/group_id=24448/carteira.parquet`):
+
+| Coluna | Tipo | Conteúdo |
+|---|---|---|
+| `data` | DATE | Data de avaliação (D0 a DN) |
+| `group_id` | INTEGER | 24448 |
+| `carteira` | VARCHAR | `selado`, `cesta_raras`, `propria`, `dolar` ou `cdi` |
+| `valor_brl` | DOUBLE | Valor da carteira na data, em R$ |
+| `retorno_acumulado` | DOUBLE | `(valor_brl / 1000.0) − 1` |
+| `taxa_venda` | DOUBLE | Cenário oficial **0.15**; a sensibilidade 0.0 é mostrada no dashboard |
+
+- O arquivo publicado traz o cenário oficial (`taxa_venda = 0.15`). O cenário 0.0 fica na `gold/` da aluna e no dashboard (plano §4.6).
 
 **CA-18.1**
 - **Dado** o contrato de `gold_turma/carteira/` confirmado e a simulação executada,
 - **Quando** o resultado é publicado,
-- **Então** o arquivo publicado passa na validação contra o contrato (colunas, tipos, unidades, D0 e cenários), e a publicação não altera nem apaga dados de outros alunos.
+- **Então** o arquivo publicado tem exatamente as 6 colunas e tipos do contrato, `retorno_acumulado = valor_brl / 1000 − 1` em todas as linhas, e a publicação não altera nem apaga dados de outros alunos.
 
 ### 1.6 Lacunas
 
@@ -339,7 +371,8 @@ Apagar a `silver/` para testar é permitido. Apagar `raw/` nunca é (AGENTS.md �
   - produto sem preço;
   - registro rejeitado na validação.
 
-  Nenhuma lacuna é preenchida (interpolação, forward-fill) sem uma decisão documentada. O uso da PTAX do dia anterior no RF-09 é uma regra explícita e fica marcado.
+  Nenhuma lacuna é preenchida (interpolação, forward-fill) sem uma decisão documentada. As duas decisões documentadas são: a PTAX do dia útil anterior no RF-09 e o último preço observado na avaliação diária das carteiras (RF-15). Ambas ficam marcadas e nenhuma altera a `silver/`.
+  A coleta de 05/12 às 00:54, com o build de 04/12, permanece intacta em `raw/` e é tratada pela data de referência (RF-06, P23).
 
 **CA-19.1**
 - **Dado** um período em que a coleta TCGplayer não rodou na data D,
@@ -358,7 +391,7 @@ Apagar a `silver/` para testar é permitido. Apagar `raw/` nunca é (AGENTS.md �
 | ID | Categoria | Requisito | Meta / critério | Como medir | OBJ | Origem |
 |---|---|---|---|---|---|---|
 | RNF-01 | Confiabilidade / idempotência | Reexecuções não duplicam nem sobrescrevem | **0** objetos sobrescritos ou apagados em `raw/` e **0** registros duplicados por (fonte, data, chave natural) na `silver/` | Teste automatizado (pytest) que roda o coletor 2× com fonte simulada e compara listagem, ETag/hash e contagens; consulta DuckDB de duplicatas | OBJ-04 | [F] AGENTS.md §1.3 |
-| RNF-02 | Confiabilidade / cobertura | Coleta diária efetiva das 3 fontes | % de dias com coleta bem-sucedida no período: [H] H7, sem meta na fonte | Dias com coleta válida ÷ dias do período, a partir do registro de lacunas | OBJ-04 | [H] |
+| RNF-02 | Confiabilidade / cobertura | Coleta diária efetiva das 3 fontes | Uma execução agendada por dia às 18:00 (BRT) [D] P24; % de dias com coleta bem-sucedida medida e mostrada, sem meta numérica definida | Dias com coleta válida ÷ dias do período, a partir do registro de lacunas e de `.pfl/logs/daily_runs.jsonl` | OBJ-04 | [D] |
 | RNF-03 | Confiabilidade / falhas | Uma falha de fonte não corrompe o estado | **0** objetos parciais gravados como válidos depois de uma falha simulada. Número de tentativas e intervalo entre elas: [H] H18 | Teste com fonte simulada que falha no meio da resposta | OBJ-04 | [F] AGENTS.md §1.3; [H] |
 | RNF-04 | Reprocessamento | A `silver/` é reconstruível de `raw/` | **1** comando; resultado igual ao anterior (RF-07). Tempo máximo de reconstrução: [H] H19 | Executar o comando num ambiente limpo, comparar contagens e conteúdo e cronometrar | OBJ-05 | [F] AGENTS.md §1.3 |
 | RNF-05 | Reprocessamento / determinismo | O mesmo bruto gera a mesma `gold/` e as mesmas carteiras | Duas execuções sobre o mesmo `raw/` produzem resultados idênticos | Comparar as saídas de 2 execuções (hash ou comparação de tabelas) | OBJ-05 | [F] AGENTS.md §1.3 |
@@ -369,9 +402,9 @@ Apagar a `silver/` para testar é permitido. Apagar `raw/` nunca é (AGENTS.md �
 | RNF-10 | Usabilidade / desempenho | Dashboard responde em tempo aceitável | Tempo de carregamento e de troca de moeda: [H] H20, sem meta na fonte | Cronometrar abertura e troca de moeda localmente | OBJ-01 | [H] |
 | RNF-11 | Rastreabilidade / linhagem | Todo dado derivado aponta para a origem | **100%** dos registros da `silver/` com referência ao objeto bruto (CA-06.2) | Consulta DuckDB: registros sem linhagem = 0 | OBJ-05, OBJ-07 | [F] AGENTS.md §1.3 |
 | RNF-12 | Testabilidade | Critérios de aceite automatizáveis cobertos por testes | Todo CA verificável por código tem pelo menos 1 teste pytest. Meta de cobertura de linhas: [H] H21 | `pytest`; mapa CA → teste no plano/tasks | OBJ-05, OBJ-07 | [F] AGENTS.md §2.1 |
-| RNF-13 | Uso responsável das fontes | Respeitar as fontes públicas | User-Agent identificado (`TCGCSV_USER_AGENT`) e no máximo 1 coleta agendada por fonte por dia. Limites de requisição: [L] L12 | Revisão de configuração e logs de execução | OBJ-04 | [F] `.env.example`; [L] |
+| RNF-13 | Uso responsável das fontes | Respeitar as fontes públicas | User-Agent identificado (`TCGCSV_USER_AGENT`) e no máximo 1 coleta agendada por fonte por dia. TCGCSV: ~100 ms entre requisições e até 10.000 por dia [F] docs/fontes.md §1.5. BCB: sem limite rígido publicado; uma chamada diária com janela de 7 dias [D] L12 | Revisão de configuração e logs de execução | OBJ-04 | [F]; [D] |
 | RNF-14 | Reprodutibilidade | O projeto roda a partir do repositório | Uma pessoa nova consegue rodar coleta, reconstrução, testes e dashboard seguindo só o README e o `.env.example` | Execução guiada pelo README num clone limpo | OBJ-05, OBJ-08 | [F] OBJ-05; [H] H6 |
-| RNF-15 | Prazos | Marcos da disciplina | Mentoria em **05/12/2026** com spec, lacunas e dúvidas; entrega final até **12/12/2026, 23h59**, com o repositório público e o formulário enviado | Data dos commits e do envio do formulário | OBJ-08 | [F] AGENTS.md §4; README.md |
+| RNF-15 | Prazos | Marcos da disciplina | Mentoria em **05/12/2026**: decisões consolidadas na T-06 (registro em docs/prompts.md, sem ata separada); entrega final até **12/12/2026, 23h59**, com o repositório público e o formulário enviado | Data dos commits e do envio do formulário | OBJ-08 | [F] AGENTS.md §4; README.md |
 | RNF-16 | Rastreabilidade do processo | Histórico SDD completo | **100%** das etapas registradas em `docs/prompts.md` e **1** commit por etapa ou tarefa aprovada | Comparar `git log` com `docs/prompts.md` | OBJ-07 | [F] AGENTS.md §4 e §5 |
 
 ---
@@ -440,55 +473,67 @@ Todos os objetivos têm pelo menos um requisito.
 
 ---
 
-## 4. Fatos, Lacunas e Hipóteses
+## 4. Fatos, decisões, lacunas e hipóteses
 
-### 4.1 Fatos novos desta etapa (com origem)
+### 4.1 Fatos (com origem)
 | # | Fato | Origem |
 |---|---|---|
-| F9 | Prefixos de `raw/`: `tcg/raw/tcgplayer/group_id=24448/`, `tcg/raw/bcb_ptax/`, `tcg/raw/bcb_cdi/` | Prompt da Etapa 3; README.md |
+| F9 | Prefixos de `raw/` no bucket `tcg`: `raw/tcgplayer/group_id=24448/`, `raw/bcb_ptax/group_id=24448/`, `raw/bcb_cdi/group_id=24448/`, com `dt=AAAA-MM-DD/` | Prompt da Etapa 3; revisado na T-07 (L22, L23) |
 | F10 | É obrigatório decompor a valorização em efeito carta, efeito câmbio e efeito cruzado | Prompt da Etapa 3 |
 | F11 | Filtros de preço mínimo de US$ 1 e US$ 5 e exclusão de Code Card onde aplicável | Prompt da Etapa 3 |
 | F12 | A carteira `selado` compra booster box em unidades inteiras, ou usa um fallback documentado em ADR | Prompt da Etapa 3 |
-| F13 | A taxa de 15% é uma **taxa de venda** e há uma sensibilidade sem taxa | Prompt da Etapa 3. Isso fecha parcialmente a L8 |
+| F13 | A taxa de 15% é uma **taxa de venda** e há uma sensibilidade sem taxa | Prompt da Etapa 3 |
 | F14 | É preciso uma regra para dias sem boletim PTAX (fins de semana e feriados) | Prompt da Etapa 3 |
+| F15 | Endpoints, campos e comportamentos reais das 3 fontes | [docs/fontes.md](../docs/fontes.md) (T-12) |
+| F16 | Code Card = `Rarity == "Code Card"`; booster box = `productId 654137` | docs/fontes.md §1.5 (L15, L20) |
+| F17 | O RustFS da turma aceita PUT condicional (`If-None-Match: *`) | storage-check, T-17 (H22) |
+| F18 | O TCGCSV mantém arquivo diário de **preços** desde 2024-02-08; os produtos não têm arquivo | FAQ do TCGCSV, docs/fontes.md §1.5 (H2 refutada em parte) |
+| F19 | America/Sao_Paulo não tem horário de verão desde 2019 (Decreto nº 9.772/2019): o fuso é UTC−3 fixo | Legislação federal (L13) |
 
 Os fatos F1 a F8 estão em [docs/01_objetivos_negocio.md](../docs/01_objetivos_negocio.md) §5.
 
-### 4.2 Lacunas
-| # | Lacuna | Afeta | Quem confirma |
-|---|---|---|---|
-| L1 | Texto das 5 perguntas | RF-11, RF-12 | Enunciado |
-| L2 | Contrato de `gold_turma/carteira/` | RF-18 (bloqueado) | Professor ou turma |
-| L3 | Endpoints, campos e formatos do TCGCSV, da PTAX OData e da SGS 12 | RF-01 a RF-03, RF-06 | Documentação das fontes |
-| L8 | Restante da regra da taxa: se incide também na compra (a parte de venda foi confirmada, F13) | RF-17 | Enunciado |
-| L9 | Data do D0 | RF-15 | Enunciado ou mentoria |
-| L10 | Critério da `cesta_raras` (raridade, quantidade, pesos) e rebalanceamento | RF-15 | Enunciado ou ADR |
-| L12 | Termos de uso e limites de requisição das fontes | RNF-13 | Documentação das fontes |
-| L13 | Fuso horário que define a data D da coleta | RF-01 a RF-05 | Plano |
-| L14 | Definição de DN (último dia com dados ou data fixa) | RF-15, RF-17 | Enunciado ou plano |
-| L15 | Como identificar um Code Card nos dados | RF-11 | Dados do TCGCSV |
-| L16 | Campo de preço do TCGplayer usado como referência (market, low, mid etc.) | RF-01, RF-09, RF-15 | Enunciado ou mentoria |
-| L17 | Tipo de cotação PTAX (compra ou venda) e boletim usado | RF-02, RF-09 | Enunciado |
-| L18 | Unidade e convenção de acúmulo do CDI (série 12) | RF-03, RF-15 | Documentação do SGS |
-| L19 | Onde cada filtro de US$ 1 ou US$ 5 se aplica, em qual data e se o limite é inclusivo | RF-11 | Enunciado |
-| L20 | Como identificar a booster box nos dados da coleção 24448 | RF-15 | Dados do TCGCSV |
+### 4.2 Decisões consolidadas na T-06 (2026-12-05)
+Origem de todas: diretrizes da disciplina e evidências técnicas verificadas, consolidadas pela aluna em 2026-12-05, registro em [docs/prompts.md](../docs/prompts.md) (Etapa 6, T-06/T-07/T-18).
 
-L11 (data da primeira coleta) continua aberta em 01_objetivos_negocio.md e não afeta diretamente nenhum requisito.
+| Item | Decisão | Onde se aplica |
+|---|---|---|
+| L22, L23, L13 (P01, P02, P17) | Bucket `tcg`; `RAW_PREFIX=raw/`; `BCB_PREFIX_INCLUDE_GROUP_ID=true`; fuso America/Sao_Paulo (UTC−3) | RF-01 a RF-05 |
+| H22 (P03) | PUT condicional suportado; gravador em modo `conditional` | RF-04 |
+| L1 (P04) | Texto literal e métrica das 5 perguntas | RF-12 |
+| L2 (P05) | Contrato `gold_turma/carteira/group_id=24448/carteira.parquet` com 6 colunas | RF-18 |
+| L16 (P06) | Preço de referência `market_price`; NULL nunca vira zero; carry-forward só na avaliação das carteiras, sinalizado | RF-06, RF-15, RF-19 |
+| L9, L14 (P07) | D0 = primeiro dia de coleta ativa na série; DN = último dia com dados no momento da consulta | Glossário, RF-15 |
+| L10 (P08) | `cesta_raras`: R$ 100 em cada uma das 10 cartas de maior `market_price` em D0, unidades inteiras, sobra no CDI, sem rebalanceamento | RF-15 |
+| L8, H16, H17 (P09) | Taxa de 15% só na venda bruta de cartas e selados, na liquidação diária; compra sem taxa; `dolar` e `cdi` isentas | RF-17 |
+| L17, H12 (P10) | Boletim de Fechamento; venda para preços e compra em D0; compra para liquidação; dia sem boletim = Fechamento anterior por ASOF JOIN | RF-09, RF-15 |
+| L18 (P15) | % ao dia; acúmulo composto só em dias úteis | RF-03, RF-15 |
+| H13 (P11) | `r_brl = r_usd + r_cambio + r_usd · r_cambio` | RF-10 |
+| L19 (P12) | Corte estrito: `> US$ 1` em D0 na Pergunta 1; `> US$ 5` na Pergunta 5 | RF-11 |
+| L12 (BCB) | Sem limite rígido publicado; uma chamada diária com janela de 7 dias | RNF-13 |
+| P23 | `raw/` imutável; a coleta de 05/12 às 00:54 fica intacta; a data de negócio é ajustada na `silver/` | RF-04, RF-06, RF-19 |
+| P24 | Coleta diária às 18:00 BRT (21:00 UTC) | RF-01, RNF-02 |
+| P25 | Arquivo histórico de preços do TCGCSV = extensão opcional ("ir além"); o pipeline principal usa a série própria | RF-01, RT-04 do plano |
+| `propria` | Estratégia livre, justificada no ADR-009 antes do primeiro cálculo automatizado | RF-16 |
 
-### 4.3 Hipóteses (`hipótese, validação pendente`)
-| # | Hipótese | Afeta | Como validar |
-|---|---|---|---|
-| H2 | Um dia perdido no TCGCSV não é recuperável | RF-04, RNF-02 | Documentação do TCGCSV ou mentoria |
-| H6 | O professor valoriza a execução a partir do README e do `.env.example` | RNF-14 | Mentoria |
-| H7 | Não existe meta de cobertura de dias coletados | RNF-02 | Enunciado ou mentoria |
-| H11 | Partição de `raw/` pela data de coleta, abaixo dos prefixos de F9 | RF-05 | Decisão do plano |
-| H12 | Em dia sem boletim, usar a PTAX do último dia útil anterior | RF-09 | Enunciado ou mentoria |
-| H13 | Decomposição: carta `(P1−P0)·C0`, câmbio `P0·(C1−C0)`, cruzado `(P1−P0)·(C1−C0)` | RF-10 | Enunciado ou mentoria |
-| H14 | Tolerância de arredondamento na reconciliação dos efeitos | RF-10 | Plano |
-| H15 | A carteira `dolar` não tem custo de câmbio | RF-15 | Enunciado |
-| H16 | A taxa de venda incide sobre o valor bruto da venda dos itens na liquidação em DN | RF-17 | Enunciado ou mentoria |
-| H17 | As carteiras `dolar` e `cdi` não pagam a taxa de venda | RF-17 | Enunciado ou mentoria |
-| H18 | Número de tentativas e intervalo entre elas em caso de falha | RNF-03 | Plano |
-| H19 | Tempo máximo de reconstrução da `silver/` | RNF-04 | Medição real |
-| H20 | Tempo de carregamento do dashboard | RNF-10 | Medição real |
-| H21 | Meta de cobertura de testes | RNF-12 | Plano |
+**Confirmações da revisão da aluna (2026-12-05)** sobre as interpretações propostas na T-07:
+
+| Item | Confirmação |
+|---|---|
+| D0 | 2026-12-04, pela data de negócio (P07 combinado com P23) |
+| Pergunta 5 | Corte `> US$ 5` medido em D0 |
+| Carta | Par `productId` + `subTypeName` com `Rarity` preenchida, sem Code Card |
+| `gold_turma` | Publica o cenário oficial `taxa_venda = 0.15`; a sensibilidade 0.0 fica no dashboard |
+| `cesta_raras` | Desempate por `productId` e `subTypeName` crescentes |
+| Prefixos | `silver/<tabela>/group_id=24448/` e `gold/<tabela>/group_id=24448/` no bucket `tcg` |
+| ADR-008 e ADR-009 | Continuam abertos e não bloqueiam a Silver |
+
+### 4.3 Lacunas e hipóteses da Etapa 3 encerradas
+- **Fechadas por fato:** L3, L12 (TCGCSV), L15, L20, H22; H2 refutada em parte (F18).
+- **Fechadas por decisão (§4.2):** L1, L2, L8, L9, L10, L12 (BCB), L13, L14, L16, L17, L18, L19, L22, L23; H11 (layout implementado), H12, H13, H15, H16, H17.
+- **L21** (agendador remoto): dispensada, porque a decisão P24 usa o Agendador de Tarefas local (plano E10).
+
+### 4.4 O que continua aberto
+1. **ADR-009 (carteira `propria`): aberto por decisão.** É escolha da aluna e bloqueia só a T-33. **Não bloqueia a camada Silver (T-19 a T-22).**
+2. **ADR-008 (fallback do `selado`): necessário pelos dados.** No build de 04/12 a booster box custava cerca de R$ 2.101,77 (US$ 369,16 × PTAX de venda 5,6934), acima de R$ 1.000. Pelo CA-15.3, sem o ADR-008 a carteira `selado` falha com mensagem explícita. Aberto por decisão da aluna (2026-12-05); bloqueia só a T-29. **Não bloqueia a camada Silver (T-19 a T-22)** nem a `gold/`.
+3. **Localização dos dados das outras coleções** (perguntas 3, 4 e 5): leitura somente leitura das áreas dos colegas no bucket `tcg` ou de `gold_turma/`, verificada na T-37, tolerante à ausência (RT-12 do plano). Não bloqueia a `silver/`.
+4. **Itens de medição ou de implementação, não bloqueantes:** H6 e H7 (critérios de avaliação), H14 (tolerância, plano E13), H18 (tentativas), H19 e H20 (tempos medidos), H21 (meta de cobertura de testes) e H23 (gitleaks no Windows).

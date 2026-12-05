@@ -71,11 +71,14 @@ class Settings(BaseSettings):
     cdi_window_days: int = Field(default=7, ge=1, le=366)
     http_timeout_seconds: float = Field(default=60, gt=0, le=600)
 
-    # Layout de raw/ (T-11). Padrões = hipóteses do plano, revisáveis na T-07.
-    collection_utc_offset_hours: int = Field(default=-3, ge=-12, le=14)  # [L] L13
-    raw_prefix: str = Field(default="tcg/raw/", min_length=1)  # [L] L22
-    bcb_prefix_include_group_id: bool = False  # [L] L23
-    rustfs_addressing_style: Literal["path", "virtual"] = "path"  # [H] RustFS (T-17)
+    # Layout de raw/ (T-11). Padrões = decisões consolidadas na T-06/T-07 (spec.md §4.1).
+    # Fuso America/Sao_Paulo = UTC−3 fixo desde 2019 (sem horário de verão). [F] L13
+    collection_utc_offset_hours: int = Field(default=-3, ge=-12, le=14)
+    # Bucket `tcg` (RUSTFS_BUCKET); `raw/` é o prefixo da chave dentro dele. [F] L22
+    raw_prefix: str = Field(default="raw/", min_length=1)
+    # PTAX e CDI por coleção: raw/bcb_ptax/group_id=24448/ e raw/bcb_cdi/group_id=24448/. [F] L23
+    bcb_prefix_include_group_id: bool = True
+    rustfs_addressing_style: Literal["path", "virtual"] = "path"  # confirmado na T-17
 
     @field_validator("rustfs_endpoint")
     @classmethod

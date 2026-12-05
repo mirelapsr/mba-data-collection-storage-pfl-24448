@@ -4,7 +4,7 @@
 - **Coleção:** ME02: Phantasmal Flames
 - **groupId:** `24448`
 - **Sigla:** `PFL`
-- **Prefixo bruto no object storage (`raw`):** `tcg/raw/tcgplayer/group_id=24448/` (além das partições de PTAX e CDI da coleção)
+- **Prefixo bruto no object storage (`raw`):** bucket `tcg`, chaves `raw/tcgplayer/group_id=24448/`, `raw/bcb_ptax/group_id=24448/` e `raw/bcb_cdi/group_id=24448/`
 
 ## Status e cronograma
 - Repositório individual do projeto final da disciplina (Professor Afonso).
@@ -39,5 +39,15 @@ uv run python -m pfl storage-check --test-prefix <prefixo-de-teste-autorizado>/ 
 - Saída de `collect`: `0` gravou, `3` já coletado, `1` falha (lacuna candidata), `2` configuração.
 - O manifesto de cada execução fica em `.pfl/manifests/` (ignorado pelo Git).
 - As URLs das fontes foram confirmadas na T-12 e estão documentadas em [docs/fontes.md](docs/fontes.md); `*_URL_TEMPLATE` vazio usa esses padrões.
+
+### Coleta diária agendada (T-18)
+```bash
+uv run python -m pfl daily                        # registra só o plano no log, sem rede
+uv run python -m pfl daily --allow-remote-write   # coleta do dia (o que a tarefa agendada roda)
+uv run python -m pfl schedule-command             # imprime, sem executar, o registro da tarefa das 18:00
+```
+- O `daily` roda o `collect` de todas as fontes com uma trava local (`.pfl/daily.lock`), grava o log em `.pfl/logs/daily_AAAA-MM-DD.log` e uma linha por execução em `.pfl/logs/daily_runs.jsonl`.
+- Saídas: as mesmas do `collect`, mais `4` = outra execução diária em andamento. No Agendador de Tarefas, `LastTaskResult` 3 significa "já coletado", não falha.
+- Para agendar: rode `schedule-command`, revise o texto e execute-o no PowerShell. A tarefa `PFL-24448-coleta-diaria` roda todo dia às 18:00 (America/Sao_Paulo, UTC−3) e, se a máquina estiver desligada, assim que ela voltar (`StartWhenAvailable`).
 
 > Comandos de coleta, reconstrução (`silver`/`gold`), testes (`pytest`) e dashboard serão atualizados à medida que cada etapa do projeto for implementada e validada.
