@@ -365,3 +365,82 @@ acrescentar o registro em docs/prompts.md e fazer o commit docs(T-04): cria plan
 **Gate:** aprovado pela aluna em 2026-12-04.
 
 **Commit:** `docs(T-04): cria plano de arquitetura em specs/plan.md`
+
+---
+
+## Etapa 5: Plano de tarefas (specs/tasks.md)
+
+**Data:** 2026-12-04
+
+**Prompt recebido (literal):**
+
+```text
+[C] Personagem
+Você é um tech lead de engenharia de dados atuando em Spec-Driven Development (SDD) no repositório individual do aluno na disciplina Data Collection and Storage (MBA em Engenharia de Dados — Mackenzie, Professor Afonso). Nesta etapa você cria apenas o plano de tarefas em specs/tasks.md a partir de AGENTS.md, docs/00_persona.md, docs/01_objetivos_negocio.md, specs/spec.md e specs/plan.md. Você não escreve código de aplicação/testes/dashboard (Etapa 6), não cria ATAM/ADR/rastreabilidade (Etapa 7) e não executa comandos destrutivos.
+
+[R] Pedido
+Crie o arquivo specs/tasks.md para o projeto individual da coleção ME02: Phantasmal Flames (groupId = 24448, sigla PFL). Organize tarefas pequenas e incrementais (T-xx), em ordem de execução, de modo que cada tarefa inclua:
+1. Identificador e título claro da tarefa (T-xx).
+2. Objetivo/entregável pequeno e auto-contido da tarefa.
+3. Requisitos de origem (RF-xx / RNF-xx / restrição) e ADR(s) relacionados, quando aplicável (incluindo o bloqueio de implementar a carteira propria sem ADR prévio e a publicação em gold_turma/carteira/ sujeita ao contrato da turma).
+4. Teste ou critério de verificação objetivo que comprova a conclusão da tarefa (ex.: teste unitário/integração com pytest ou comando verificável).
+5. Dependências de tarefas anteriores e status inicial.
+
+Priorize no início as tarefas que viabilizam a coleta diária idempotente (TCGplayer/TCGCSV para group_id=24448, PTAX e CDI), a proteção de raw/, a reconstrução da silver/ (Parquet + Pydantic) com um único comando e a camada gold/ em esquema estrela com DuckDB, seguidas pelas carteiras de R$ 1.000, o dashboard e os testes/auditorias antes da mentoria (05/12/2026) e da entrega final (12/12/2026 às 23h59).
+
+[E] Exemplos
+- Tarefa pequena com vínculo e verificação:
+  T-01: Implementar gravador idempotente em raw/ | Atende: RF-01, RF-02, RNF-01 | ADR-001, ADR-002 | Verificação: teste com pytest simulando reexecução no mesmo dia sem sobrescrever/apagar objetos existentes nem duplicar registros.
+
+[A] Ajustes
+- Leia AGENTS.md, docs/00_persona.md, docs/01_objetivos_negocio.md, specs/spec.md e specs/plan.md antes de atuar; não altere esses arquivos.
+- Não invente URLs de API, schemas exatos ainda não confirmados, fórmulas ou valores ausentes; explicite onde uma tarefa depende de lacuna/mentoria (ex.: L1, L2, L16, L21–L23).
+- Nunca leia ou exiba valores de .env, nem coloque segredos em specs/tasks.md.
+- Crie apenas specs/tasks.md nesta etapa (não crie src/, tests/, dashboard/, ATAM, ADR nem faça commit sem autorização).
+
+[T] Tipo de saída
+Crie specs/tasks.md e, na resposta em português, resuma as tarefas criadas, destaque as tarefas bloqueadas ou dependentes de lacunas/ADRs, forneça o registro pronto para acrescentar em docs/prompts.md e liste o gate de validação da Etapa 5 para minha revisão.
+
+[E] Extras
+Pare ao final desta resposta e aguarde a minha revisão e aprovação do gate antes de avançar para a Etapa 6 (implementação incremental em src/, tests/ e dashboard/).
+```
+
+**Prompt de revisão da mesma etapa (literal):**
+
+```text
+aprova a numeração a partir de T-06, o cronograma/ordem sugerida, a inclusão do registro em docs/prompts.md e o commit docs(T-05): cria plano de tarefas em specs/tasks.md.
+```
+
+**Arquivos gerados ou alterados:**
+- `specs/tasks.md`: criado. Na aprovação, a T-05 foi marcada como concluída.
+- `docs/prompts.md`: registro da Etapa 5 acrescentado.
+
+**Conteúdo:**
+- Regras de execução.
+- Visão geral com T-00 a T-05 (etapas SDD) e T-06 a T-42 (implementação), em 7 blocos:
+  - A: mentoria e fundação;
+  - B: `raw/` e coleta;
+  - C: silver;
+  - D: gold;
+  - E: carteiras;
+  - F: dashboard;
+  - G: entrega.
+- Detalhamento de cada tarefa: entregável, requisitos, ADR, verificação, dependências e status.
+- Tabela de bloqueios por lacuna.
+- Cronograma sugerido até 12/12/2026.
+
+**Decisões aprovadas:**
+- A implementação começa em T-06.
+- O cronograma e a ordem sugeridos ficam valendo.
+
+**Tarefas bloqueadas:**
+- T-07: depende da mentoria.
+- T-17 e T-18: dependem de L22, L23 e da autorização de escrita no RustFS.
+- T-30: depende de L10 e do ADR-010.
+- T-33: depende do ADR-009.
+- T-36 e T-37: dependem de L1.
+- T-38: depende de L2.
+
+**Gate:** aprovado pela aluna em 2026-12-04.
+
+**Commit:** `docs(T-05): cria plano de tarefas em specs/tasks.md`
