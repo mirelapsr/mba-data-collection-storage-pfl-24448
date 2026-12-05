@@ -19,6 +19,7 @@ from typing import Any
 from botocore.exceptions import ClientError
 
 from pfl.config import Settings
+from pfl.raw_writer import metadata_value
 
 # [H] Região usada quando RUSTFS_REGION está vazia; servidores S3 compatíveis
 # costumam aceitar qualquer valor, mas isso só é confirmado na T-17.
@@ -123,7 +124,7 @@ def storage_check(
 
     try:
         head = client.head_object(Bucket=bucket, Key=key)
-        report.metadata_ok = (head.get("Metadata") or {}).get("check") == "1"
+        report.metadata_ok = metadata_value(head, "check") == "1"
     except ClientError as exc:
         report.errors.append(f"head_object: {_code(exc)}")
 

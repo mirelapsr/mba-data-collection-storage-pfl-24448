@@ -244,3 +244,22 @@ def test_storage_check_servidor_que_recusa_condicional_com_501(settings_env, s3)
 
 def test_config_error_e_uma_excecao_de_runtime():
     assert issubclass(ConfigError, RuntimeError)
+
+
+def test_storage_check_aceita_metadados_com_outra_caixa(settings_env, s3):
+    # Comportamento observado no RustFS da turma (2026-12-05): "check" volta como "Check".
+    class CapitalizedMetadata:
+        def __getattr__(self, name):
+            return getattr(s3, name)
+
+        def head_object(self, **kwargs):
+            head = s3.head_object(**kwargs)
+            head["Metadata"] = {k.capitalize(): v for k, v in head["Metadata"].items()}
+            return head
+
+    code, out = run(
+        ["storage-check", "--test-prefix", "tmp/pfl-24448-check/", "--allow-remote-write"],
+        s3=CapitalizedMetadata(),
+    )
+    assert code == EXIT_OK
+    assert "metadados legíveis: sim" in out

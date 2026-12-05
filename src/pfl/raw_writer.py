@@ -63,6 +63,20 @@ class WriteResult:
     used_conditional_put: bool | None = None
 
 
+def metadata_value(head: dict[str, Any] | None, name: str) -> str | None:
+    """Lê um user-metadata ignorando maiúsculas/minúsculas.
+
+    O RustFS da turma devolve as chaves com outra caixa (ex.: `Check` para `check`),
+    verificado no storage-check de 2026-12-05.
+    """
+    meta = (head or {}).get("Metadata") or {}
+    wanted = name.lower()
+    for key, value in meta.items():
+        if key.lower() == wanted:
+            return value
+    return None
+
+
 class RawKeyError(ValueError):
     """Chave recusada: fora do prefixo de `raw/` ou malformada."""
 
@@ -183,7 +197,7 @@ class RawWriter:
 
     def _already_exists(self, key: str, digest: str, head: dict[str, Any] | None) -> WriteResult:
         head = head or {}
-        existing_digest = (head.get("Metadata") or {}).get(SHA256_METADATA_KEY)
+        existing_digest = metadata_value(head, SHA256_METADATA_KEY)
         return WriteResult(
             status=WriteStatus.ALREADY_EXISTS,
             key=key,

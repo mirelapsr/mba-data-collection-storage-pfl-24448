@@ -266,3 +266,17 @@ def test_prefixo_configuravel_continua_restrito(s3):
         writer.put_if_absent("silver/cdi.parquet", b"1")
     with pytest.raises(ValueError):
         RawWriter(SpyClient(s3), BUCKET, raw_prefix="silver/")
+
+
+def test_same_content_com_metadados_em_outra_caixa(s3):
+    # O RustFS da turma devolve "Sha256" em vez de "sha256" (verificado em 2026-12-05).
+    class CapitalizedMetadata(SpyClient):
+        def head_object(self, **kwargs):
+            head = super().head_object(**kwargs)
+            head["Metadata"] = {k.capitalize(): v for k, v in head["Metadata"].items()}
+            return head
+
+    writer = RawWriter(CapitalizedMetadata(s3), BUCKET)
+    writer.put_if_absent(KEY, b"igual")
+    assert writer.put_if_absent(KEY, b"igual").same_content is True
+    assert writer.put_if_absent(KEY, b"diferente").same_content is False

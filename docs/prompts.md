@@ -848,3 +848,105 @@ Pare ao final desta resposta e não inicie a próxima etapa sem o meu comando.
 **Gate:** aprovado pela aluna em 2026-12-05.
 
 **Commit:** `feat(T-12): confirma fontes reais e revalida coletores com fixtures reais [RF-01] [RF-02] [RF-03]`
+
+---
+
+## Etapa 6, T-17 e T-18: storage-check e primeira coleta real no RustFS
+
+**Data:** 2026-12-05
+
+**Prompt recebido (literal):** os dois prompts abaixo, nesta ordem.
+
+```text
+[C] Personagem
+Você é um engenheiro de dados sênior atuando em Spec-Driven Development (SDD) no repositório individual do aluno na disciplina Data Collection and Storage (MBA em Engenharia de Dados — Mackenzie, Professor Afonso). Estamos na Etapa 6 (implementação acelerada em blocos coesos e auditáveis) para a coleção ME02: Phantasmal Flames (groupId = 24448, sigla PFL). Não execute comandos destrutivos nem exponha segredos.
+
+[R] Pedido
+Leia AGENTS.md, docs/01_objetivos_negocio.md, specs/spec.md, specs/plan.md, specs/tasks.md, docs/fontes.md e docs/prompts.md (considerando o commit 134de5d concluído), e execute a verificação e a primeira coleta real no RustFS para group_id=24448 (PFL) com base nos parâmetros confirmados por mim e na minha autorização explícita de escrita remota:
+- Parâmetros confirmados:
+  - L22 (prefixo): [COLOQUE AQUI O VALOR CONFIRMADO, EX.: manter padrão (tcg/raw/) ou o prefixo indicado]
+  - L23 (PTAX/CDI com group_id): [COLOQUE AQUI true ou false CONFORME CONFIRMADO]
+  - L13 (fuso da data D): [COLOQUE AQUI O OFFSET/FUSO CONFIRMADO, EX.: -3]
+  - Prefixo de teste para storage-check (fora de raw/): [COLOQUE AQUI O PREFIXO/ EX.: tmp/pfl-24448-check/]
+1. Rode primeiro o plano sem rede e sem gravar (`uv run python -m pfl collect --date <D>`) para conferência das chaves.
+2. Execute `uv run python -m pfl storage-check --test-prefix <prefixo/> --allow-remote-write` para verificar o suporte a PUT condicional (H22) sem apagar nada.
+3. Execute a primeira coleta real idempotente (`uv run python -m pfl collect --allow-remote-write`) e uma reexecução em seguida para confirmar idempotência (saída 3 sem alterar listagem nem ETags).
+4. Atualize os status aplicáveis em specs/tasks.md (sem alterar as linhas da T-06 nem tocar em docs/02_mentoria_2026-12-05.md) e forneça o registro completo para docs/prompts.md.
+5. NÃO faça git commit ou git push sem a minha revisão.
+
+[E] Exemplos
+- storage-check gravando apenas no prefixo de teste fora de raw/, sem exclusão.
+- Primeira coleta gravando objetos de group_id=24448 (PFL) e reexecução saindo com código 3 sem duplicar ou alterar ETags.
+
+[A] Ajustes
+- Nunca leia, abra ou exiba valores de .env ou credenciais/segredos em código, logs, testes, docs, prompts ou respostas.
+- Não altere arquivos/linhas da T-06 e não faça git commit ou git push sem aprovação explícita.
+- Pare ao final e aguarde minha revisão antes de commitar ou fazer push.
+
+[T] Tipo de saída
+Responda em português com: (a) saída/resumo do plano, storage-check, 1ª coleta e reexecução sem expor segredos, (b) resultado de pytest e ruff, (c) registro para docs/prompts.md, e (d) checklist antes do commit.
+
+[E] Extras
+Pare ao final desta resposta e aguarde minha revisão antes de commitar ou avançar.
+```
+
+```text
+.env criado, pode rodar.
+
+Atenção a um ajuste importante confirmado na documentação da disciplina: como o bucket da turma já se chama `tcg`, alterei o parâmetro L22 para `RAW_PREFIX=raw/` no `.env` para evitar duplicação (`s3://tcg/tcg/raw/...`).
+
+Assim, as chaves esperadas no passo 1 passam a ser:
+- `raw/tcgplayer/group_id=24448/dt=D/{products,prices}.json`
+- `raw/bcb_ptax/group_id=24448/dt=D/ptax.json`
+- `raw/bcb_cdi/group_id=24448/dt=D/cdi.json`
+
+Os demais parâmetros (`BCB_PREFIX_INCLUDE_GROUP_ID=true`, `COLLECTION_UTC_OFFSET_HOURS=-3` e prefixo de teste `tmp/pfl-24448-check/`) permanecem exatamente como combinados.
+```
+
+**Prompt de aprovação (literal):**
+
+```text
+Aprovo o gate, pod ecommitar
+```
+
+**Parâmetros informados pela aluna** (respostas às perguntas do agente e à mensagem acima):
+- L22: bucket `tcg` e `RAW_PREFIX=raw/` (confirmado na documentação da disciplina, segundo a aluna);
+- L23: `BCB_PREFIX_INCLUDE_GROUP_ID=true`;
+- L13: `COLLECTION_UTC_OFFSET_HOURS=-3`;
+- prefixo de teste: `tmp/pfl-24448-check/`.
+
+**Autorização (AGENTS.md §2.2):** escrita remota autorizada pela aluna no prompt. O `.env` foi criado pela aluna e não foi lido nem exibido pelo agente.
+
+**Execução:**
+1. **Plano sem rede:** as 4 chaves de D=2026-12-05 conferiram com as esperadas.
+2. **`storage-check`:**
+   - 1ª rodada: PUT condicional suportado, mas metadados "ilegíveis". O RustFS devolve os nomes de user-metadata com outra caixa (`Check`).
+   - Correção: leitura de metadados sem diferenciar maiúsculas (`raw_writer.metadata_value`, usado também pelo gravador para `sha256`), com 2 testes novos.
+   - 2ª rodada: tudo "sim", modo `conditional`.
+   - **H22 confirmada.** Ficaram 2 objetos de teste no prefixo de teste, sem DELETE.
+3. **Primeira coleta real:** 4 objetos criados (0 antes), com os metadados completos:
+   - `raw/tcgplayer/group_id=24448/dt=2026-12-05/products.json`: 159 produtos;
+   - `raw/tcgplayer/group_id=24448/dt=2026-12-05/prices.json`: 242 preços;
+   - `raw/bcb_ptax/group_id=24448/dt=2026-12-05/ptax.json`: 25 boletins;
+   - `raw/bcb_cdi/group_id=24448/dt=2026-12-05/cdi.json`: 4 dias.
+4. **Reexecução:** saída 3; listagem, ETags, tamanhos e datas idênticos (4 → 4).
+
+**Lacuna registrada:** a coleta rodou às 00:54 de Brasília. O `dt=2026-12-05` do TCGCSV contém o build de 2026-12-04 20:04 UTC. O build de 05/12 não poderá ser gravado em `dt=2026-12-05`, já que nada é sobrescrito. Os preços desse dia podem ser recuperados pelo arquivo diário do TCGCSV (H2); os produtos, não. A decisão fica para a T-07 (opções: aceitar e documentar, recuperar pelo arquivo com ADR, ou passar a data D do TCGCSV para a data do build).
+
+**Arquivos alterados:**
+- `src/pfl/raw_writer.py` e `src/pfl/storage.py`: metadados sem diferenciar maiúsculas;
+- `tests/test_raw_writer.py` e `tests/test_cli.py`: 2 testes;
+- `specs/tasks.md`: somente as linhas das T-17 e T-18;
+- `docs/prompts.md`: este registro.
+
+**Status:**
+- T-17: ✅;
+- T-18: ⚠️ parcial, com a primeira coleta feita e a tarefa no Agendador do Windows pendente (exige confirmação da aluna).
+
+**Verificação:**
+- `uv run pytest`: 115 testes passaram.
+- `uv run ruff check .` e `uv run ruff format --check .`: saída 0.
+
+**Gate:** aprovado pela aluna em 2026-12-05.
+
+**Commit:** `data(T-17): verifica RustFS e registra primeira coleta real da PFL [RF-04] [RNF-01]`

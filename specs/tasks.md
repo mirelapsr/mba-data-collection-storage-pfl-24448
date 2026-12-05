@@ -46,8 +46,8 @@
 | T-14 | Coletor PTAX (com janela de datas) | RF-02 | T-11, T-12 | ✅ revalidada com fixtures reais (L17 na silver) |
 | T-15 | Coletor CDI (SGS 12) | RF-03 | T-11, T-12 | ✅ revalidada com fixtures reais (L18 na silver) |
 | T-16 | CLI `collect` e idempotência ponta a ponta | RF-04, RF-05, RNF-01 | T-13 a T-15 | ✅ |
-| T-17 | Verificação de compatibilidade com o RustFS da turma 🔐 | RF-04 (H22) | T-16 | ⛔ L22, L23 (comando pronto e testado com moto; execução bloqueada) |
-| T-18 | Agendador diário e primeira coleta real 🔐 | RF-01 a RF-03, RNF-02 | T-17 | ⛔ T-17 |
+| T-17 | Verificação de compatibilidade com o RustFS da turma 🔐 | RF-04 (H22) | T-16 | ✅ (2026-12-05: PUT condicional suportado, modo `conditional`) |
+| T-18 | Agendador diário e primeira coleta real 🔐 | RF-01 a RF-03, RNF-02 | T-17 | ⚠️ primeira coleta feita (2026-12-05); agendador pendente |
 | **Bloco C: `silver/`** | | | | |
 | T-19 | Modelos Pydantic da silver | RF-06 | T-12 | ⬜ |
 | T-20 | Construtor silver, rejeições e linhagem | RF-06, RNF-11 | T-19, T-11 | ⬜ |
@@ -187,7 +187,7 @@
 - **Atende:** RF-04; RT-02, RT-03.
 - **Verificação:** a saída indica "PUT condicional suportado: sim/não" e qual modo o gravador vai usar. O resultado é registrado (fecha H22). O comando não apaga nada fora do prefixo de teste, e nenhuma credencial aparece na saída.
 - **Pendências:** o prefixo autorizado e a convenção da turma [L] L22, L23.
-- **Depende de:** T-16. **Status:** ⛔ até L22 e L23 (mentoria) e a autorização de escrita. O comando `storage-check` já está implementado e testado com moto (2026-12-05), sem execução real.
+- **Depende de:** T-16. **Status:** ✅ concluída em 2026-12-05. Executada com autorização da aluna, no prefixo `tmp/pfl-24448-check/`: conexão, gravação, PUT condicional (H22 confirmada, modo `conditional`) e metadados legíveis. O RustFS devolve os nomes de metadados com outra caixa (`Check`), e a leitura passou a ignorar maiúsculas. Parâmetros informados pela aluna: L22 `RAW_PREFIX=raw/` (bucket `tcg`), L23 `true`, L13 `-3`.
 
 #### T-18: Agendador diário e primeira coleta real 🔐
 - **Entregável:** uma tarefa no Agendador do Windows (ou cron) que roda `collect --source all` uma vez por dia, mais a primeira coleta real das 3 fontes no RustFS.
@@ -198,7 +198,7 @@
   3. A tarefa agendada aparece no agendador com o horário definido.
   4. O log não contém segredos.
 - **Prioridade:** **máxima depois da T-17** (RT-01, RT-04). Cada dia sem esta tarefa pode ser uma lacuna permanente [H] H2.
-- **Depende de:** T-17. **Status:** ⛔.
+- **Depende de:** T-17. **Status:** ⚠️ parcial. A primeira coleta real foi feita em 2026-12-05 (4 objetos em `raw/`, reexecução com saída 3 e ETags idênticos). Lacuna registrada: o `dt=2026-12-05` do TCGCSV contém o build de 04/12 (coleta às 00:54 de Brasília); a decisão fica para a T-07. Falta a tarefa no Agendador do Windows, que exige confirmação da aluna (alteração do ambiente) e o horário recomendado em docs/fontes.md §4.
 
 ### Bloco C: `silver/`
 
