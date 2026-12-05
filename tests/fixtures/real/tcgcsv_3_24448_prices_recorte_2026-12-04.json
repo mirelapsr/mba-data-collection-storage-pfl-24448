@@ -1,0 +1,42 @@
+{
+ "success": true,
+ "errors": [],
+ "results": [
+  {
+   "productId": 654137,
+   "lowPrice": 363.99,
+   "midPrice": 440.0,
+   "highPrice": 2500.0,
+   "marketPrice": 369.16,
+   "directLowPrice": null,
+   "subTypeName": "Normal"
+  },
+  {
+   "productId": 662185,
+   "lowPrice": 158.95,
+   "midPrice": 216.38,
+   "highPrice": 2484.32,
+   "marketPrice": 175.76,
+   "directLowPrice": 189.99,
+   "subTypeName": "Holofoil"
+  },
+  {
+   "productId": 664060,
+   "lowPrice": 0.01,
+   "midPrice": 0.05,
+   "highPrice": 999.0,
+   "marketPrice": 0.02,
+   "directLowPrice": null,
+   "subTypeName": "Normal"
+  },
+  {
+   "productId": 685215,
+   "lowPrice": 995.01,
+   "midPrice": 1245.0,
+   "highPrice": 1499.99,
+   "marketPrice": null,
+   "directLowPrice": null,
+   "subTypeName": "Normal"
+  }
+ ]
+}

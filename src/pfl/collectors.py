@@ -4,14 +4,14 @@ Atende RF-01 a RF-03 e RNF-13; plan.md §4.2 (regras de gravação 1 a 5).
 
 Regras:
 1. Se a chave de D já existe em `raw/`, a fonte **não** é chamada ("já coletado").
-2. A resposta é baixada inteira e precisa ser JSON válido **antes** de qualquer escrita.
-   O formato JSON é [H] (L3, a confirmar na T-12). O conteúdo não é interpretado:
-   o bruto é gravado como recebido, inclusive uma resposta sem boletim (CA-02.2).
+2. A resposta é baixada inteira, precisa ser JSON válido e ter o envelope confirmado na
+   T-12 (`validate_envelope`) **antes** de qualquer escrita. Os registros não são
+   interpretados: o bruto é gravado como recebido, inclusive sem boletim (CA-02.2).
 3. Erro HTTP, corpo vazio ou inválido: nada é gravado e o alvo fica como `failed`.
 4. A gravação usa o `RawWriter` (T-10) com os metadados da T-11.
 
-Os endereços das fontes são **modelos configuráveis** sem valor padrão ([L] L3).
-Nenhuma URL é inventada aqui.
+Os endereços das fontes são modelos configuráveis; os padrões confirmados na T-12,
+com a origem citada, ficam em `pfl.sources` e em docs/fontes.md.
 """
 
 from __future__ import annotations
@@ -132,6 +132,40 @@ def build_targets(
     return targets
 
 
+def validate_envelope(source: Source, parsed: object) -> str | None:
+    """Confere só o envelope da resposta, conforme o contrato confirmado na T-12.
+
+    TCGCSV: objeto com `success` true e `results` lista (https://tcgcsv.com/docs).
+    PTAX (OData): objeto com `value` lista; lista vazia = sem boletim (CA-02.2).
+    CDI (SGS): lista de objetos com `data` e `valor`.
+    """
+    if source is Source.TCGPLAYER:
+        if not isinstance(parsed, dict) or parsed.get("success") is not True:
+            return "TCGCSV sem success=true"
+        if not isinstance(parsed.get("results"), list):
+            return "TCGCSV sem lista results"
+    elif source is Source.PTAX:
+        if not isinstance(parsed, dict) or not isinstance(parsed.get("value"), list):
+            return "PTAX sem lista value"
+    elif source is Source.CDI:
+        if not isinstance(parsed, list) or not all(
+            isinstance(r, dict) and "data" in r and "valor" in r for r in parsed
+        ):
+            return "SGS sem lista de {data, valor}"
+    return None
+
+
+def _is_sgs_no_data(source: Source, response: object) -> bool:
+    if source is not Source.CDI or getattr(response, "status", None) != 404:
+        return False
+    try:
+        body = json.loads(getattr(response, "body", b"") or b"{}")
+    except ValueError:
+        return False
+    detail = str((body.get("erro") or {}).get("detail", "")) if isinstance(body, dict) else ""
+    return "not found" in detail.lower()
+
+
 def _short_error(exc: BaseException) -> str:
     return f"{type(exc).__name__}: {str(exc)[:200]}"
 
@@ -177,14 +211,20 @@ def collect_target(
     outcome.http_status = response.status
     if response.status != 200:
         outcome.error = f"fonte: HTTP {response.status}"
+        if _is_sgs_no_data(target.source, response):
+            outcome.error += " (SGS sem dados na janela; tentar de novo depois)"
         return outcome
     if not response.body:
         outcome.error = "fonte: corpo vazio"
         return outcome
     try:
-        json.loads(response.body)
+        parsed = json.loads(response.body)
     except ValueError:
         outcome.error = "fonte: corpo não é JSON válido"
+        return outcome
+    problem = validate_envelope(target.source, parsed)
+    if problem:
+        outcome.error = f"fonte: {problem}"
         return outcome
 
     metadata = collection_metadata(

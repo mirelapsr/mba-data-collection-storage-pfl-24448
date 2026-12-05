@@ -41,10 +41,10 @@
 | **Bloco B: proteção de `raw/` e coleta** | | | | |
 | T-10 | Gravador idempotente em `raw/` (PUT se ausente) | RF-04, RNF-01, RNF-03 | T-09 | ✅ |
 | T-11 | Layout de chaves e metadados de coleta | RF-05, RNF-11 | T-10 | ✅ (parametrizada: L13, L22, L23; revisar na T-07) |
-| T-12 | Inspeção das fontes e fixtures reais 🔐 | RF-01 a RF-03 (L3) | T-08 | ⬜ |
-| T-13 | Coletor TCGCSV (`group_id=24448`) | RF-01, RNF-13 | T-11, T-12 | ⚠️ aprovada localmente; revalidar com fixtures reais da T-12 |
-| T-14 | Coletor PTAX (com janela de datas) | RF-02 | T-11, T-12 | ⚠️ aprovada localmente; revalidar na T-12 (L17 na silver) |
-| T-15 | Coletor CDI (SGS 12) | RF-03 | T-11, T-12 | ⚠️ aprovada localmente; revalidar na T-12 (L18 na silver) |
+| T-12 | Inspeção das fontes e fixtures reais 🔐 | RF-01 a RF-03 (L3) | T-08 | ✅ (docs/fontes.md e fixtures reais) |
+| T-13 | Coletor TCGCSV (`group_id=24448`) | RF-01, RNF-13 | T-11, T-12 | ✅ revalidada com fixtures reais |
+| T-14 | Coletor PTAX (com janela de datas) | RF-02 | T-11, T-12 | ✅ revalidada com fixtures reais (L17 na silver) |
+| T-15 | Coletor CDI (SGS 12) | RF-03 | T-11, T-12 | ✅ revalidada com fixtures reais (L18 na silver) |
 | T-16 | CLI `collect` e idempotência ponta a ponta | RF-04, RF-05, RNF-01 | T-13 a T-15 | ✅ |
 | T-17 | Verificação de compatibilidade com o RustFS da turma 🔐 | RF-04 (H22) | T-16 | ⛔ L22, L23 (comando pronto e testado com moto; execução bloqueada) |
 | T-18 | Agendador diário e primeira coleta real 🔐 | RF-01 a RF-03, RNF-02 | T-17 | ⛔ T-17 |
@@ -146,7 +146,7 @@
   - respostas reais **pequenas** gravadas como fixtures de teste, sem nenhum segredo.
 - **Atende:** RF-01 a RF-03; RNF-13; RT-09.
 - **Verificação:** cada endpoint em `docs/fontes.md` tem uma origem citada; as fixtures passam no parse (JSON ou CSV válido); uma revisão confirma que nenhuma URL foi registrada sem origem.
-- **Depende de:** T-08. **Status:** ⬜. É preciso autorização para chamadas de rede.
+- **Depende de:** T-08. **Status:** ✅ concluída em 2026-12-05. Rede autorizada pela aluna; endpoints confirmados com origem em `docs/fontes.md`; fixtures reais em `tests/fixtures/real/`.
 
 #### T-13: Coletor TCGCSV (`group_id=24448`)
 - **Entregável:** um coletor de produtos e preços que baixa tudo, confere o parse e grava via T-10 e T-11, com o User-Agent configurado.
@@ -155,7 +155,7 @@
   1. Sucesso: objetos novos sob `tcg/raw/tcgplayer/group_id=24448/` para D (CA-01.1).
   2. Erro HTTP ou corpo inválido: nenhum objeto gravado e código de saída diferente de 0 (CA-01.2).
   3. O cabeçalho User-Agent é enviado.
-- **Depende de:** T-11, T-12. **Status:** ⚠️ aprovada localmente em 2026-12-05. Testada com fixtures fictícias e HTTP simulado; a T-12 ainda não foi feita, então o critério "com as fixtures da T-12" fica pendente, assim como a URL (L3).
+- **Depende de:** T-11, T-12. **Status:** ✅ concluída em 2026-12-05. Revalidada com as fixtures reais da T-12, validação do envelope `success`/`results` e prova ponta a ponta com a fonte real e o S3 simulado.
 
 #### T-14: Coletor PTAX
 - **Entregável:** um coletor PTAX que pede uma janela de datas (tamanho como parâmetro) e grava o bruto via T-10 e T-11.
@@ -164,14 +164,14 @@
   1. Dia útil: objeto gravado.
   2. Resposta sem boletim (fim de semana ou feriado): o bruto é gravado como recebido, sem erro e sem valor inventado (CA-02.2).
 - **Pendências:** tipo de cotação e boletim [L] L17, que serão aplicados só na silver e na gold, sem afetar a coleta.
-- **Depende de:** T-11, T-12. **Status:** ⚠️ aprovada localmente em 2026-12-05; revalidar com fixtures reais da T-12. Fixtures fictícias; URL pendente (L3, T-12).
+- **Depende de:** T-11, T-12. **Status:** ✅ concluída em 2026-12-05. Revalidada com as fixtures reais (dia útil e fim de semana com `value` vazio); recurso `CotacaoMoedaPeriodo` com todos os boletins.
 
 #### T-15: Coletor CDI (SGS 12)
 - **Entregável:** um coletor CDI com janela de datas, gravando o bruto via T-10 e T-11.
 - **Atende:** RF-03 (CA-03.1).
 - **Verificação:** pytest com fixture: objeto novo sob `tcg/raw/bcb_cdi/` para D, com metadados.
 - **Pendências:** unidade e convenção [L] L18, que afetam só a silver e as carteiras.
-- **Depende de:** T-11, T-12. **Status:** ⚠️ aprovada localmente em 2026-12-05; revalidar com fixtures reais da T-12. Fixtures fictícias; URL pendente (L3, T-12).
+- **Depende de:** T-11, T-12. **Status:** ✅ concluída em 2026-12-05. Revalidada com as fixtures reais, inclusive o 404 "Value(s) not found" do SGS, que não grava.
 
 #### T-16: CLI `collect` e idempotência ponta a ponta
 - **Entregável:** o subcomando `python -m pfl collect --date D [--source tcgplayer|ptax|cdi|all]`, com códigos de saída distintos para sucesso, "já coletado" e falha.

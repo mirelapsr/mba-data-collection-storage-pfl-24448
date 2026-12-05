@@ -38,6 +38,6 @@ uv run python -m pfl storage-check --test-prefix <prefixo-de-teste-autorizado>/ 
 - `collect` nunca sobrescreve nem apaga: se a chave da data D já existe, a fonte nem é chamada.
 - Saída de `collect`: `0` gravou, `3` já coletado, `1` falha (lacuna candidata), `2` configuração.
 - O manifesto de cada execução fica em `.pfl/manifests/` (ignorado pelo Git).
-- As URLs das fontes (`*_URL_TEMPLATE`) ficam vazias até a T-12 confirmar os endpoints (lacuna L3).
+- As URLs das fontes foram confirmadas na T-12 e estão documentadas em [docs/fontes.md](docs/fontes.md); `*_URL_TEMPLATE` vazio usa esses padrões.
 
 > Comandos de coleta, reconstrução (`silver`/`gold`), testes (`pytest`) e dashboard serão atualizados à medida que cada etapa do projeto for implementada e validada.

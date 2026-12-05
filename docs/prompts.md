@@ -737,3 +737,114 @@ Pare ao final desta resposta e não inicie a próxima etapa sem o meu comando.
 **Gate:** aprovado pela aluna em 2026-12-05.
 
 **Commit:** `feat(T-16): implementa layout de raw, coletores e CLI collect [RF-01] [RF-04] [RF-05]`
+
+---
+
+## Etapa 6, T-12: Inspeção das fontes e revalidação das T-13 a T-15
+
+**Data:** 2026-12-05
+
+**Prompt recebido (literal):**
+
+```text
+[C] Personagem
+Você é um engenheiro de dados sênior atuando em Spec-Driven Development (SDD) no repositório individual do aluno na disciplina Data Collection and Storage (MBA em Engenharia de Dados — Mackenzie, Professor Afonso). Estamos na Etapa 6 (implementação acelerada em blocos coesos e auditáveis) para a coleção ME02: Phantasmal Flames (groupId = 24448, sigla PFL). Não execute comandos destrutivos nem exponha segredos.
+
+[R] Pedido
+Leia AGENTS.md, docs/01_objetivos_negocio.md, specs/spec.md, specs/plan.md, specs/tasks.md e docs/prompts.md (considerando o commit 3728ffd concluído), e execute a T-12 com acesso de rede autorizado às fontes oficiais da disciplina/projeto para confirmar endpoints, schemas/campos e regras reais, além de revalidar/ajustar o que for necessário nas T-13 a T-15 com base nas respostas/fixtures reais obtidas.
+Inclua:
+1. Confirmação documentada (sem inventar URLs nem vazar segredos) das fontes reais da coleção 24448 (PFL), PTAX e CDI, e atualização/revalidação dos coletores (T-13 a T-15) e testes com pytest (usando fixtures/respostas reais sem dados sensíveis ou segredos).
+2. Atualização do status da T-12 e da revalidação das T-13 a T-15 em specs/tasks.md (sem alterar as linhas da T-06 nem tocar em docs/02_mentoria_2026-12-05.md).
+3. NÃO execute ainda escrita remota no RustFS da turma sem a minha autorização explícita de escrita remota, NÃO altere arquivos/linhas da T-06 e NÃO faça git commit ou git push.
+
+[E] Exemplos
+- URLs e contratos das fontes confirmados a partir das fontes oficiais e testados com pytest sem expor credenciais.
+- Coletores (T-13 a T-15) revalidados contra a estrutura real das respostas da coleção 24448, PTAX e CDI.
+
+[A] Ajustes
+- Nunca leia, abra ou exiba valores de .env; nunca coloque segredos ou credenciais em código, testes, docs, prompts ou commits.
+- Não escreva no RustFS remoto da turma sem autorização explícita; mantenha lacunas e hipóteses explicitamente identificadas.
+- Pare ao final da execução e aguarde minha revisão antes de commitar ou fazer push.
+
+[T] Tipo de saída
+Responda em português com:
+1. Resumo das descobertas da T-12 e ajustes/revalidações nas T-13 a T-15.
+2. Resultado de `uv run pytest`, `uv run ruff check .` e `uv run ruff format --check .`.
+3. Bloco de registro pronto para acrescentar em `docs/prompts.md`.
+4. Checklist de validação antes do meu commit.
+
+[E] Extras
+Pare ao final desta resposta e aguarde minha revisão antes de commitar ou avançar.
+```
+
+**Prompt de aprovação (literal):**
+
+```text
+[C] Personagem
+Você é um engenheiro de dados sênior atuando em Spec-Driven Development (SDD) no repositório individual do aluno na disciplina Data Collection and Storage (MBA em Engenharia de Dados — Mackenzie, Professor Afonso). Estamos na Etapa 6 (implementação acelerada em blocos coesos e auditáveis) para a coleção ME02: Phantasmal Flames (groupId = 24448, sigla PFL). Não execute comandos destrutivos nem exponha segredos.
+
+[R] Pedido
+Com base na minha revisão, aprovo o resultado da T-12 (e revalidação das T-13 a T-15 com fixtures reais) e execute o fechamento e commit deste bloco:
+1. Confirmo e aprovo os pontos da revisão:
+   - Documentação completa das fontes e origens em docs/fontes.md.
+   - Uso de CotacaoMoedaPeriodo no bruto (deixando L17 para a silver) e URLs confirmadas como padrão em src/pfl/sources.py (com fallback quando a variável estiver vazia).
+   - Recortes do TCGCSV (5 de 159 produtos) documentados como recorte nas fixtures e H2 registrada como refutada em parte (com arquivo diário de preços desde 2024-02-08 reservado para decisão futura / dependência / ADR).
+   - Manutenção de docs/02_mentoria_2026-12-05.md e das 2 linhas de status da T-06 em specs/tasks.md fora deste commit e inalterados.
+2. Acrescente o registro completo da T-12 em docs/prompts.md (incluindo este prompt de aprovação literal e a data de aprovação 2026-12-05) e atualize em specs/tasks.md apenas as linhas das T-12 a T-15 (sem tocar nas linhas da T-06).
+3. Rode novamente uv run pytest, uv run ruff check . e uv run ruff format --check . para confirmar que tudo passa antes do commit.
+4. Faça o git commit (sem git push) incluindo apenas os arquivos deste bloco (e preparando o stage linha a linha em specs/tasks.md para deixar de fora as alterações da T-06), verificando que nenhum .env ou segredo entrou no stage.
+
+[E] Exemplos
+- git status após o commit mostra apenas as pendências intencionais da T-06 (docs/02_mentoria_2026-12-05.md e a linha de status da T-06 em specs/tasks.md), sem .env nem segredos.
+
+[A] Ajustes
+- Nunca leia, abra ou exiba valores de .env; nunca coloque segredos ou credenciais em código, testes, docs, prompts ou commits.
+- Não execute git push nem escreva no RustFS remoto da turma.
+- Pare ao final e aguarde meu próximo comando antes de avançar para o RustFS remoto ou mentoria.
+
+[T] Tipo de saída
+Responda em português com: (a) hash e mensagem do commit realizado, (b) resultado das verificações rodadas antes do commit, (c) conferência de que nenhum segredo/.env entrou no stage e que a T-06 ficou intocada, e (d) estado atual do git status.
+
+[E] Extras
+Pare ao final desta resposta e não inicie a próxima etapa sem o meu comando.
+```
+
+**Autorização (AGENTS.md §2.2):** em 2026-12-05, a aluna autorizou no prompt o acesso de rede às fontes. Foram cerca de 15 requisições, com User-Agent identificado e intervalo entre elas. **Nenhuma escrita no RustFS.** Uma página bloqueada (metadados SGS, 403) não foi contornada.
+
+**Arquivos gerados ou alterados:**
+- Criados: `docs/fontes.md`, `src/pfl/sources.py`, `tests/fixtures/real/` (7 respostas reais pequenas) e `tests/test_real_fixtures.py`.
+- Alterados:
+  - `src/pfl/config.py`: URLs confirmadas como padrão, e valor vazio usa o padrão;
+  - `src/pfl/collectors.py`: `validate_envelope` e mensagem para o 404 do SGS;
+  - `src/pfl/cli.py`: intervalo de 0,25 s entre requisições;
+  - `tests/conftest.py`, `tests/test_cli.py` e `tests/test_collectors.py`: uso das fixtures reais;
+  - `.env.example` e `README.md`;
+  - `specs/tasks.md`: somente as linhas das T-12 a T-15;
+  - `docs/prompts.md`: este registro.
+
+**Descobertas (detalhes e origens em `docs/fontes.md`):**
+- **TCGCSV:** `https://tcgcsv.com/tcgplayer/3/24448/products` e `/prices` (tcgcsv.com/docs). O grupo 24448 = "ME02: Phantasmal Flames"/PFL, categoria 3. Em 2026-12-04: 159 produtos e 242 preços; 1 produto sem preço; 1 `marketPrice` nulo.
+- **PTAX:** `CotacaoMoedaPeriodo` (USD), datas `MM-DD-AAAA` (catálogo dadosabertos.bcb.gov.br, `$metadata` e documentação do serviço). O boletim de Fechamento é idêntico ao `CotacaoDolarPeriodo`. Fim de semana = 200 com `value` vazio.
+- **CDI:** SGS 12 em `api.bcb.gov.br/dados/serie/bcdata.sgs.12/dados`, pelo padrão do catálogo. Valor como texto. Janela sem dia útil = 404 "Value(s) not found".
+- **Lacunas fechadas:** L3, L15 (`Rarity == "Code Card"`), L20 (`productId 654137`) e L12 do TCGCSV. H2 refutada em parte (arquivo diário de preços desde 2024-02-08). Continuam abertas: L16, L17, L18 e L12 do BCB.
+
+**Decisões aprovadas pela aluna:**
+- `CotacaoMoedaPeriodo` no bruto, com todos os boletins; a escolha do boletim (L17) fica para a silver.
+- URLs confirmadas como padrão em `src/pfl/sources.py`, com fallback quando a variável estiver vazia.
+- Fixtures do TCGCSV como recortes documentados (5 de 159 produtos).
+- H2 refutada em parte. O uso do arquivo diário de preços fica reservado para uma decisão futura, que exige dependência nova e ADR.
+
+**Revalidação das T-13 a T-15:**
+- Testes com as fixtures reais.
+- Validação do envelope real antes de gravar.
+- Prova ponta a ponta com as fontes reais e o S3 simulado (moto): 4 objetos gravados na 1ª execução, saída 3 e nenhuma chamada na 2ª.
+
+**Status em `specs/tasks.md`:** T-12, T-13, T-14 e T-15 ✅.
+
+**Verificação:**
+- `uv run pytest`: 113 testes passaram.
+- `uv run ruff check .` e `uv run ruff format --check .`: saída 0.
+
+**Gate:** aprovado pela aluna em 2026-12-05.
+
+**Commit:** `feat(T-12): confirma fontes reais e revalida coletores com fixtures reais [RF-01] [RF-02] [RF-03]`

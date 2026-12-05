@@ -1,13 +1,14 @@
 """Testes das T-13, T-14 e T-15: coletores com HTTP falso e S3 simulado.
 
-As fixtures são FICTÍCIAS (a T-12, com respostas reais, depende de autorização de rede).
+O HTTP falso devolve as respostas REAIS da T-12 (tests/fixtures/real); as URLs de
+teste são fictícias (.invalid) para garantir que nenhum teste acesse a rede.
 """
 
 from datetime import date
 
 import pytest
 
-from conftest import BODIES, BUCKET, FAKE_TEMPLATES, FIXED_NOW, FakeHttp, snapshot
+from conftest import BODIES, BUCKET, FAKE_TEMPLATES, FIXED_NOW, FakeHttp, real_body, snapshot
 from pfl.collectors import (
     SourceConfigError,
     SourceUrls,
@@ -171,7 +172,7 @@ def test_ptax_dia_util_grava_objeto_com_janela(s3):
 
 
 def test_ptax_sem_boletim_grava_bruto_como_recebido_sem_erro(s3):
-    sem_boletim = b'{"ficticio": true, "registros": []}'
+    sem_boletim = real_body("ptax_sem_boletim")  # resposta real de um fim de semana
     http = FakeHttp({"/ptax": HttpResponse(200, sem_boletim)})
     outcome = collect(targets_for(Source.PTAX)[0], s3, http)
     assert outcome.status == "created"

@@ -19,9 +19,10 @@ from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, SecretStr, ValidationError, field_validator
+from pydantic_core import PydanticUseDefault
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from pfl import GROUP_ID, SET_CODE
+from pfl import GROUP_ID, SET_CODE, sources
 
 DEFAULT_ENV_FILE = ".env"
 
@@ -57,13 +58,13 @@ class Settings(BaseSettings):
     tcgcsv_user_agent: str = Field(min_length=1)
     sale_fee_rate: Decimal = Field(ge=0, lt=1)
 
-    # Endereços das fontes: [L] L3. SEM valor padrão de propósito: só são preenchidos
-    # depois da T-12 (docs/fontes.md com origem citada). Placeholders aceitos estão em
-    # pfl.collectors.TEMPLATE_PLACEHOLDERS.
-    tcgcsv_products_url_template: str | None = None
-    tcgcsv_prices_url_template: str | None = None
-    ptax_url_template: str | None = None
-    cdi_url_template: str | None = None
+    # Endereços das fontes: confirmados na T-12 (pfl.sources e docs/fontes.md, com a
+    # origem citada). Uma variável vazia usa o padrão confirmado. Placeholders aceitos
+    # estão em pfl.collectors.TEMPLATE_PLACEHOLDERS.
+    tcgcsv_products_url_template: str = sources.TCGCSV_PRODUCTS_URL_TEMPLATE
+    tcgcsv_prices_url_template: str = sources.TCGCSV_PRICES_URL_TEMPLATE
+    ptax_url_template: str = sources.PTAX_URL_TEMPLATE
+    cdi_url_template: str = sources.CDI_URL_TEMPLATE
 
     # Janela de datas pedida a PTAX e CDI (plan.md §4.2). Tamanho: [H], ajustável.
     ptax_window_days: int = Field(default=7, ge=1, le=366)
@@ -103,8 +104,10 @@ class Settings(BaseSettings):
         mode="before",
     )
     @classmethod
-    def _empty_template_is_none(cls, v: object) -> object:
-        return None if isinstance(v, str) and not v.strip() else v
+    def _empty_template_uses_default(cls, v: object) -> object:
+        if isinstance(v, str) and not v.strip():
+            raise PydanticUseDefault()
+        return v
 
     @field_validator(
         "tcgcsv_products_url_template",
@@ -113,8 +116,8 @@ class Settings(BaseSettings):
         "cdi_url_template",
     )
     @classmethod
-    def _template_https(cls, v: str | None) -> str | None:
-        if v is not None and not v.startswith("https://"):
+    def _template_https(cls, v: str) -> str:
+        if not v.startswith("https://"):
             raise ValueError("deve começar com https://")
         return v
 

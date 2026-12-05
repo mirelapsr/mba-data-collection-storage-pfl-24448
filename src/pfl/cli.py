@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import time
 import uuid
 from collections.abc import Callable, Sequence
 from datetime import UTC, date, datetime
@@ -30,6 +31,7 @@ from pfl.config import ConfigError, Settings, load_settings
 from pfl.http import HttpClient, UrllibHttpClient
 from pfl.raw_layout import RawLayout, RunManifest, Source, TargetOutcome, collection_date
 from pfl.raw_writer import RawWriter
+from pfl.sources import TCGCSV_MIN_INTERVAL_SECONDS
 from pfl.storage import make_s3_client, storage_check
 
 EXIT_OK = 0
@@ -110,6 +112,7 @@ def run_collect(
     http: HttpClient,
     clock: Callable[[], datetime],
     out: TextIO,
+    sleep: Callable[[float], None] = time.sleep,
 ) -> int:
     started = clock()
     d = args.date or collection_date(started, settings.collection_utc_offset_hours)
@@ -140,7 +143,9 @@ def run_collect(
     writer = RawWriter(
         client_factory(settings), settings.rustfs_bucket, raw_prefix=layout.raw_prefix
     )
-    for target in targets:
+    for index, target in enumerate(targets):
+        if index:
+            sleep(TCGCSV_MIN_INTERVAL_SECONDS)  # regras de uso das fontes (RNF-13)
         outcome = collect_target(
             target,
             http=http,
@@ -198,6 +203,7 @@ def main(
     http: HttpClient | None = None,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     out: TextIO | None = None,
+    sleep: Callable[[float], None] = time.sleep,
 ) -> int:
     out = out or sys.stdout
     args = build_parser().parse_args(argv)
@@ -215,5 +221,6 @@ def main(
             http=http or UrllibHttpClient(),
             clock=clock,
             out=out,
+            sleep=sleep,
         )
     return run_storage_check(args, settings, client_factory=client_factory, out=out)

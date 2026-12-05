@@ -6,6 +6,7 @@ Nenhum teste acessa a rede, o RustFS da turma ou o `.env` real.
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from pathlib import Path
 
 import boto3
 import pytest
@@ -40,12 +41,32 @@ BASE_ENV = {
     "SALE_FEE_RATE": "0.15",
 }
 
-# Corpos FICTÍCIOS (JSON válido); não representam o schema real das fontes (L3).
+FIXTURES = Path(__file__).parent / "fixtures" / "real"
+
+# Respostas REAIS e pequenas, obtidas na T-12 (2026-12-05); ver docs/fontes.md.
+# As do TCGCSV são recortes de 5 produtos; as do BCB estão inteiras.
+REAL = {
+    "products": FIXTURES / "tcgcsv_3_24448_products_recorte_2026-12-04.json",
+    "prices": FIXTURES / "tcgcsv_3_24448_prices_recorte_2026-12-04.json",
+    "ptax": FIXTURES / "ptax_cotacaomoedaperiodo_usd_2026-11-28_a_2026-12-04.json",
+    "ptax_dolar": FIXTURES / "ptax_cotacaodolarperiodo_2026-11-28_a_2026-12-04.json",
+    "ptax_sem_boletim": FIXTURES
+    / "ptax_cotacaodolarperiodo_fim_de_semana_2026-11-28_a_2026-11-29.json",
+    "cdi": FIXTURES / "sgs12_cdi_2026-11-28_a_2026-12-04.json",
+    "cdi_404": FIXTURES / "sgs12_cdi_404_fim_de_semana_2026-11-28_a_2026-11-29.json",
+}
+
+
+def real_body(name: str) -> bytes:
+    return REAL[name].read_bytes()
+
+
+# Corpo servido pelo HTTP falso para cada trecho das URLs fictícias de teste.
 BODIES = {
-    "produtos": b'{"ficticio": true, "itens": [{"id": 1}]}',
-    "precos": b'{"ficticio": true, "itens": [{"id": 1, "valor": 1.0}]}',
-    "ptax": b'{"ficticio": true, "registros": [{"d": "2026-12-04"}]}',
-    "cdi": b'[{"ficticio": true, "d": "2026-12-04"}]',
+    "produtos": real_body("products"),
+    "precos": real_body("prices"),
+    "ptax": real_body("ptax"),
+    "cdi": real_body("cdi"),
 }
 
 

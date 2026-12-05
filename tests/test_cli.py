@@ -31,8 +31,9 @@ class Clock:
         return self.now
 
 
-def run(argv, *, s3=None, http=None, factory_calls=None):
+def run(argv, *, s3=None, http=None, factory_calls=None, sleeps=None):
     out = io.StringIO()
+    sleeps = [] if sleeps is None else sleeps
 
     def factory(_settings):
         if factory_calls is not None:
@@ -46,6 +47,7 @@ def run(argv, *, s3=None, http=None, factory_calls=None):
         http=http or FakeHttp(),
         clock=Clock(),
         out=out,
+        sleep=sleeps.append,
     )
     return code, out.getvalue()
 
@@ -69,11 +71,20 @@ def test_dry_run_nao_acessa_rede_nem_armazenamento(settings_env, tmp_path):
     assert_no_secrets(out)
 
 
-def test_dry_run_aponta_modelos_de_url_ausentes(settings_env, monkeypatch):
-    monkeypatch.delenv("PTAX_URL_TEMPLATE")
-    code, out = run(["collect", "--date", "2026-12-05"])
-    assert code == EXIT_USAGE
-    assert "PTAX_URL_TEMPLATE não configurado" in out
+def test_modelo_vazio_usa_url_confirmada_na_t12(settings_env, monkeypatch):
+    monkeypatch.setenv("PTAX_URL_TEMPLATE", "")
+    settings = load_settings(env_file=None)
+    assert settings.ptax_url_template.startswith(
+        "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo("
+    )
+    code, _ = run(["collect", "--date", "2026-12-05"])
+    assert code == EXIT_OK
+
+
+def test_intervalo_entre_requisicoes(settings_env, s3):
+    sleeps = []
+    run(["collect", "--date", "2026-12-05", "--allow-remote-write"], s3=s3, sleeps=sleeps)
+    assert sleeps == [0.25, 0.25, 0.25]  # 4 alvos, pausa entre eles
 
 
 def test_data_padrao_usa_o_fuso_configurado(settings_env, monkeypatch):
