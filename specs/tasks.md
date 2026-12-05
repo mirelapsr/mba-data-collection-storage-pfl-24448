@@ -39,7 +39,7 @@
 | T-08 | Esqueleto do projeto (uv, pacote, ruff, pytest) 🔐 | RNF-12, RNF-14 | T-05 | ✅ |
 | T-09 | Configuração segura com pydantic-settings | RNF-06, RNF-07 | T-08 | ✅ |
 | **Bloco B: proteção de `raw/` e coleta** | | | | |
-| T-10 | Gravador idempotente em `raw/` (PUT se ausente) | RF-04, RNF-01, RNF-03 | T-09 | ⬜ |
+| T-10 | Gravador idempotente em `raw/` (PUT se ausente) | RF-04, RNF-01, RNF-03 | T-09 | ✅ |
 | T-11 | Layout de chaves e metadados de coleta | RF-05, RNF-11 | T-10 | ⚠️ L13, L23 |
 | T-12 | Inspeção das fontes e fixtures reais 🔐 | RF-01 a RF-03 (L3) | T-08 | ⬜ |
 | T-13 | Coletor TCGCSV (`group_id=24448`) | RF-01, RNF-13 | T-11, T-12 | ⬜ |
@@ -128,7 +128,7 @@
   2. Falha simulada no meio da operação não deixa objeto (RNF-03).
   3. Chave fora de `tcg/raw/` é recusada.
   4. Nenhum caminho de código chama `delete_object`, conferido por teste com um spy no cliente.
-- **Depende de:** T-09. **Status:** ⬜.
+- **Depende de:** T-09. **Status:** ✅ concluída em 2026-12-05. Instalação do boto3 e do moto autorizada pela aluna em 2026-12-05.
 
 #### T-11: Layout de chaves e metadados de coleta
 - **Entregável:**

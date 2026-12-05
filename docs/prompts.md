@@ -570,3 +570,67 @@ Aprovar o gate da T-09 no Claude (confirmando as duas validações acima, a incl
 **Gate:** aprovado pela aluna em 2026-12-04.
 
 **Commit:** `feat(T-09): cria configuracao segura com pydantic-settings e SecretStr [RNF-06]`
+
+---
+
+## Etapa 6, T-10: Gravador idempotente em `raw/`
+
+**Data:** 2026-12-05
+
+**Prompt recebido (literal):**
+
+```text
+[C] Personagem
+Você é um engenheiro de dados sênior atuando em Spec-Driven Development (SDD) no repositório individual do aluno na disciplina Data Collection and Storage (MBA em Engenharia de Dados — Mackenzie, Professor Afonso). Estamos na Etapa 6 (implementação incremental, uma tarefa por vez), executando exclusivamente a tarefa T-10 definida em specs/tasks.md para a coleção ME02: Phantasmal Flames (groupId = 24448, sigla PFL). Não execute tarefas futuras além da T-10, não escreva código de coletores/camadas/dashboard fora do escopo da T-10 e não faça comandos destrutivos.
+
+[R] Pedido
+Leia AGENTS.md, docs/01_objetivos_negocio.md, specs/spec.md, specs/plan.md, specs/tasks.md e docs/prompts.md, e execute a tarefa T-10 conforme o entregável e o critério de verificação descritos em specs/tasks.md (dependendo da T-08 e T-09 concluídas).
+Inclua:
+1. Implementação do gravador idempotente para `raw/` em `src/pfl/` (conforme o plano e ADRs previstos para escrita idempotente/imutabilidade do bruto: grava apenas se o objeto ainda não existir na chave/data D, sem sobrescrever ou apagar objetos existentes em `raw/` e sem duplicar séries em reexecuções no mesmo dia, com suporte a teste local/simulado sem exigir escrita real no RustFS da turma ainda bloqueada para T-17/T-18).
+2. Testes unitários/de integração com `pytest` cobrindo o critério de verificação da T-10 (primeira gravação bem-sucedida e reexecução no mesmo dia recusando sobrescrita/exclusão e sem duplicar dados).
+3. Atualização do status da T-10 em `specs/tasks.md` (sem alterar as linhas da T-06 nem tocar em `docs/02_mentoria_2026-12-05.md`) e o bloco de registro pronto para acrescentar em `docs/prompts.md` após a revisão.
+
+[E] Exemplos
+- Reexecutar a gravação para a mesma chave/data D não apaga nem sobrescreve o objeto existente e não duplica registros.
+- Testes com `pytest` usando armazenamento temporário/simulado (`tmp_path` ou fake/in-memory) sem tocar ou ler `.env` nem escrever no bucket remoto da turma.
+
+[A] Ajustes
+- Siga todas as regras de `AGENTS.md` (nunca ler ou exibir `.env`, zero segredos em código, testes, docs, prompts ou commits; manter lacunas e hipóteses explicitamente identificadas).
+- Não altere arquivos/linhas da T-06 nem execute tarefas bloqueadas ou futuras (como T-11+, T-17/T-18).
+- Não faça `git commit` nem `git push` sem a minha aprovação explícita após revisar o resultado da T-10.
+
+[T] Tipo de saída
+Execute a T-10 e, na resposta em português, resuma os arquivos criados/alterados, mostre o resultado da verificação/testes (`pytest` e `ruff`), forneça o registro pronto para `docs/prompts.md` e indique o gate de aprovação da T-10 antes do commit.
+
+[E] Extras
+Pare ao final desta resposta e aguarde a minha revisão e aprovação antes de commitar ou avançar para a T-11.
+```
+
+**Prompt de revisão da mesma tarefa (literal):**
+
+```text
+Aprovar o gate da T-10 no Claude: confirme que aprova os três pontos acima, a inclusão do registro em docs/prompts.md, a marcação da T-10 como ✅ e o commit feat(T-10): implementa gravador idempotente em raw [RF-04]
+```
+
+**Autorização (AGENTS.md §2.2):** em 2026-12-05, a aluna autorizou `uv add boto3` (1.44.19) e `uv add --dev moto` (5.2.6, com o extra `s3`). Nenhum acesso ao RustFS da turma.
+
+**Arquivos gerados ou alterados:**
+- `src/pfl/raw_writer.py` e `tests/test_raw_writer.py`: criados.
+- `pyproject.toml` e `uv.lock`: dependências acrescentadas.
+- `specs/tasks.md`: status da T-10 (somente as linhas da T-10).
+- `docs/prompts.md`: este registro.
+
+**Decisões de implementação (E06, §4.2 do plano), aprovadas pela aluna no gate:**
+- Gravação com HEAD antes, depois PUT condicional `If-None-Match: *`. Um 412 vira "já existe" sem sobrescrever.
+- Caminho alternativo: se o PUT condicional vier como não suportado (501/NotImplemented, [H] H22), grava com PUT simples, já protegido pelo HEAD.
+- Chaves fora de `tcg/raw/` ou malformadas são recusadas antes de qualquer chamada. O prefixo é um parâmetro, porque "tcg" ser bucket ou parte da chave depende de L22 e L23.
+- Conteúdo vazio ou em stream é recusado. O SHA-256 vai no user-metadata, e uma divergência numa reexecução mantém o original e é sinalizada (`same_content=False`), não resolvida em silêncio.
+- Nenhuma chamada a `delete_object`, `delete_objects` ou `copy_object`.
+
+**Verificação:**
+- `uv run pytest`: 45 testes passaram (25 da T-10, cobrindo os critérios 1 a 4).
+- `uv run ruff check .` e `uv run ruff format --check .`: saída 0.
+
+**Gate:** aprovado pela aluna em 2026-12-05.
+
+**Commit:** `feat(T-10): implementa gravador idempotente em raw [RF-04]`
