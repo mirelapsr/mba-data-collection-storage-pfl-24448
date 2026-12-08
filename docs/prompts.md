@@ -1188,3 +1188,83 @@ Pare ao final desta resposta e aguarde minha revisão antes de commitar ou avan�
 **Gate:** aprovado pela aluna em 2026-12-05.
 
 **Commit:** `feat(T-22): implementa camada silver com rebuild-silver idempotente [RF-06] [RF-07] [RF-19]`
+
+---
+
+## Etapa 6, T-22: primeira execução real do `rebuild-silver` (somente leitura do RustFS)
+
+**Data:** 2026-12-05
+
+**Prompt recebido:** o prompt de aprovação registrado literalmente na seção anterior, **Passo 2**, itens 4 e 5 (autorização explícita de leitura e escrita remota na Silver).
+
+**Achado antes da escrita e decisão da aluna:**
+- Uma listagem somente leitura do bucket mostrou que `silver/` já tinha 167 objetos de 10 coleções, todos num layout comum: `silver/produto/group_id=X/produto.parquet`, `silver/preco_diario/group_id=X/data=AAAA-MM-DD/preco.parquet`, `silver/cambio_diario/…`, `silver/cdi_diario/…`, `silver/colecao/…` e `silver/quarentena/…`. Em `raw/`, as outras coleções particionam por `data=`; a PFL usa `dt=`.
+- Esse layout difere do aprovado para a PFL (`silver/<tabela>/group_id=24448/build=<id>/`). O agente perguntou antes de gravar, e a aluna decidiu **só ler agora**: rodar `rebuild-silver --read-remote`, sem `--allow-remote-write`, e decidir depois o alinhamento com o padrão da turma (spec §4.4, item 5).
+
+**Execução:** `uv run python -m pfl rebuild-silver --read-remote`
+
+| Item | Resultado |
+|---|---|
+| Objetos brutos lidos | 4 (`raw/{tcgplayer,bcb_ptax,bcb_cdi}/group_id=24448/dt=2026-12-05/…`) |
+| Build | `a4a9a6f6a3c59212`, em `.pfl/silver/` (local, ignorado pelo Git) |
+| Tabelas | `produtos` 159 (130 cartas, 25 selados, 4 Code Cards), `precos` 242, `ptax` 25 (5 Fechamentos de 30/11 a 04/12), `cdi` 4 (30/11 a 03/12), `rejeicoes` 0, `lacunas` 3, `datas_referencia` 2 |
+| Data de negócio | `dt=2026-12-05` (coleta 03:54 UTC) → data de referência **2026-12-04**, não incerta (P23) |
+| Lacunas | `preco_referencia_nulo` (685215), `produto_sem_preco` (688345), CDI de 04/12 ainda não publicado na coleta |
+| `market_price` | 1 NULL, 0 zeros |
+| **Tempo (H19)** | **0,62 s** na 1ª execução; 0,56 s na reexecução |
+| Reexecução | mesmo build, `already_exists` (idempotente) |
+| RustFS | nada gravado: `raw/` (669 objetos) e `silver/` (167 objetos) com chaves, ETags, datas e tamanhos idênticos antes e depois |
+
+**Verificação:** `uv run pytest` (177 passaram), `uv run ruff check .` e `uv run ruff format --check .` com saída 0.
+
+**Arquivos alterados:** `specs/spec.md` §4.4 (evidência do padrão da turma e item 5 aberto), `specs/tasks.md` (linha da T-22) e este registro.
+
+**Prompt de aprovação (literal):**
+
+```text
+[C] Personagem
+Você é um engenheiro de dados sênior atuando em Spec-Driven Development (SDD) no repositório individual do aluno na disciplina Data Collection and Storage (MBA em Engenharia de Dados — Mackenzie, Professor Afonso). Estamos na Etapa 6 (implementação acelerada em blocos coesos e auditáveis) para a coleção ME02: Phantasmal Flames (groupId = 24448, sigla PFL). Não execute comandos destrutivos nem exponha segredos.
+
+[R] Pedido
+Leia AGENTS.md, docs/01_objetivos_negocio.md, docs/fontes.md, specs/spec.md, specs/plan.md, specs/tasks.md e docs/prompts.md (considerando o commit 7b870c4 concluído), e execute em dois passos integrados:
+
+**Passo 1 — Commit do registro da 1ª execução real (somente leitura) e confirmação do agendador:**
+1. Atualize o gate de aprovação no registro da primeira execução real em docs/prompts.md (incluindo este prompt literal) e marque T-18 como ✅ em specs/tasks.md (visto que a tarefa PFL-24448-coleta-diaria foi registrada no Agendador do Windows com status Ready).
+2. Rode uv run pytest, uv run ruff check . e uv run ruff format --check ., verifique que .env e .pfl/ não entram no stage nem no commit, e faça o git commit (SEM git push) do registro da execução real.
+
+**Passo 2 — Alinhamento da camada Silver ao padrão da turma (opção a) e publicação:**
+3. Atualize specs/spec.md, specs/plan.md, specs/tasks.md e a camada Silver (src/pfl/silver_build.py, src/pfl/silver_io.py, src/pfl/silver_models.py, src/pfl/cli.py e testes em tests/) para adotar o padrão comum da turma na Silver (produto, preco_diario particionado por data=AAAA-MM-DD, cambio_diario, cdi_diario, colecao e quarentena sob group_id=24448), preservando raw/ 100% intacto e imutável, mantendo NULL em market_price e registrando rejeições/lacunas/datas de referência.
+4. Rode uv run pytest, uv run ruff check . e uv run ruff format --check ., execute rebuild-silver --read-remote --allow-remote-write para publicar a nova Silver no RustFS (medindo tempo H19), registre tudo em docs/prompts.md e pare aguardando minha revisão antes de commitar o Passo 2 (SEM git push).
+
+[E] Exemplos
+- Commit do Passo 1 feito sem .env ou .pfl/, com T-18 em ✅ e gate atualizado.
+- Silver alinhada ao padrão da turma, testada com pytest e publicada via PUT condicional sem alterar raw/.
+
+[A] Ajustes
+- Nunca leia, abra ou exiba valores de .env ou credenciais/segredos em código, logs, testes, docs, prompts ou respostas.
+- Nunca apague ou sobrescreva objetos em raw/ e não execute git push.
+- Pare ao final e aguarde minha revisão antes de commitar o Passo 2 ou avançar.
+
+[T] Tipo de saída
+Responda em português com:
+1. Resumo do commit do Passo 1 (hash, arquivos e status de T-18).
+2. Resumo da adaptação ao padrão da turma e da publicação da Silver no Passo 2 (tabelas, particionamento, tempo H19 e confirmação de raw/ intacto).
+3. Resultado de uv run pytest, uv run ruff check . e uv run ruff format --check . e estado do git status.
+4. Bloco de registro para docs/prompts.md e checklist antes do commit do Passo 2.
+
+[E] Extras
+Pare ao final desta resposta e aguarde minha revisão antes de commitar ou avançar.
+```
+
+**Decisão da aluna:** opção (a), alinhar a Silver da PFL ao padrão observado na turma (registrado na seção seguinte).
+
+**Confirmação do agendador (T-18), verificada em 2026-12-08 só com leitura (`Get-ScheduledTask`, `Get-ScheduledTaskInfo` e `.pfl/logs/daily_runs.jsonl`):**
+- Tarefa `PFL-24448-coleta-diaria` registrada, estado `Ready`; última execução em 08/12/2026 às 18:00:01 com resultado 0; próxima em 09/12/2026 às 18:00.
+- Execuções do `pfl daily`: D=2026-12-06 (iniciada 2026-12-07T02:02 UTC, saída 0), D=2026-12-07 (21:00 UTC, saída 0) e D=2026-12-08 (21:00 UTC, saída 0).
+- **Lacuna real:** não houve execução em 05/12 às 18:00, porque a tarefa ainda não estava registrada. A coleta de D=2026-12-06 começou às 02:02 UTC de 07/12, antes do corte das 20:00 UTC, e por isso contém o build de **06/12**. A data de referência **2026-12-05 ficou sem coleta TCGCSV**: os produtos desse dia não são recuperáveis, e os preços só pelo arquivo opcional do TCGCSV (P25). A Silver registra a data como `ausencia_coleta`, sem preencher nada.
+
+**Status em `specs/tasks.md`:** T-18 ✅.
+
+**Gate:** aprovado pela aluna em 2026-12-08.
+
+**Commit:** `data(T-22): registra primeira execucao real do rebuild-silver e confirma agendador [RF-07] [RNF-02]`

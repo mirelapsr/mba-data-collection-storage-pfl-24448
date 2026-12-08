@@ -47,12 +47,12 @@
 | T-15 | Coletor CDI (SGS 12) | RF-03 | T-11, T-12 | ✅ revalidada com fixtures reais (L18 na silver) |
 | T-16 | CLI `collect` e idempotência ponta a ponta | RF-04, RF-05, RNF-01 | T-13 a T-15 | ✅ |
 | T-17 | Verificação de compatibilidade com o RustFS da turma 🔐 | RF-04 (H22) | T-16 | ✅ (2026-12-05: PUT condicional suportado, modo `conditional`) |
-| T-18 | Agendador diário e primeira coleta real 🔐 | RF-01 a RF-03, RNF-02 | T-17 | 🔄 `pfl daily` e comando de registro prontos; falta a aluna registrar a tarefa |
+| T-18 | Agendador diário e primeira coleta real 🔐 | RF-01 a RF-03, RNF-02 | T-17 | ✅ (tarefa `Ready`; coletas de 06, 07 e 08/12 com saída 0) |
 | **Bloco C: `silver/`** | | | | |
 | T-19 | Modelos Pydantic da silver | RF-06 | T-12 | ✅ |
 | T-20 | Construtor silver, rejeições e linhagem | RF-06, RNF-11 | T-19, T-11 | ✅ |
 | T-21 | Registro de lacunas | RF-19 | T-20 | ✅ |
-| T-22 | `rebuild-silver`: comando único, atômico e determinístico | RF-07, RNF-04, RNF-05 | T-20, T-21 | ✅ (1ª execução real: ver docs/prompts.md) |
+| T-22 | `rebuild-silver`: comando único, atômico e determinístico | RF-07, RNF-04, RNF-05 | T-20, T-21 | ✅ (1ª execução real somente leitura em 2026-12-05; publicação adiada, spec §4.4 item 5) |
 | **Bloco D: `gold/`** | | | | |
 | T-23 | Dimensões e fatos base em esquema estrela (DuckDB) | RF-08 | T-22 | ⬜ |
 | T-24 | Conversão USD→BRL pela PTAX | RF-09 | T-23 | ⬜ |
@@ -201,7 +201,7 @@
   3. A tarefa agendada aparece no agendador com o horário definido.
   4. O log não contém segredos.
 - **Prioridade:** **máxima depois da T-17** (RT-01, RT-04). Cada dia sem coleta perde os produtos daquele dia; os preços só voltariam pelo arquivo opcional do TCGCSV (P25).
-- **Depende de:** T-17. **Status:** 🔄 em revisão. Critérios 1, 2 e 4: cumpridos (primeira coleta de 2026-12-05 com 4 objetos em `raw/`, reexecução com saída 3 e ETags idênticos; `pfl daily` testado sem segredos no log). Critério 3: falta a aluna registrar a tarefa com o comando de `schedule-command` (alteração do ambiente, AGENTS.md §2.2) e conferir com `Get-ScheduledTaskInfo`. A coleta de 05/12 às 00:54 com o build de 04/12 fica intacta em `raw/` (decisão P23).
+- **Depende de:** T-17. **Status:** ✅ concluída em 2026-12-08. Critério 3: tarefa `PFL-24448-coleta-diaria` registrada pela aluna, estado `Ready`, execuções de D=2026-12-06, 07 e 08 com saída 0 (`.pfl/logs/daily_runs.jsonl`). A data de referência 2026-12-05 ficou sem coleta (lacuna real, registrada na Silver). Critérios 1, 2 e 4: cumpridos (primeira coleta de 2026-12-05 com 4 objetos em `raw/`, reexecução com saída 3 e ETags idênticos; `pfl daily` testado sem segredos no log). Critério 3: falta a aluna registrar a tarefa com o comando de `schedule-command` (alteração do ambiente, AGENTS.md §2.2) e conferir com `Get-ScheduledTaskInfo`. A coleta de 05/12 às 00:54 com o build de 04/12 fica intacta em `raw/` (decisão P23).
 
 ### Bloco C: `silver/`
 
