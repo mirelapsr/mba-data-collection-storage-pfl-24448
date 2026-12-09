@@ -5,6 +5,7 @@
 > Este documento define **como** atender à spec: contexto, contêineres, escolhas técnicas, organização das camadas e riscos. Tarefas T-xx ficam para a Etapa 5. ADRs só são **previstos** aqui e serão escritos na Etapa 7, exceto os que a spec exige antes de implementar.
 > Convenções do texto: **[F]** marca fato com origem, **[D]** marca decisão consolidada na T-06 (spec.md §4.2), **[H]** marca `hipótese, validação pendente` e **[L]** marca `LACUNA`.
 > **Revisão T-07 (2026-12-05):** o plano foi alinhado às decisões da spec §4.2. Continua aberto, por decisão, apenas o ADR-009; a §6.1 lista o que ainda depende de dado ou medição.
+> **Revisão de 2026-12-08:** ADR-008 e ADR-009 aprovados; base da gold e das carteiras implementada em Python (`pfl.gold`, `pfl.carteiras`, `pfl.gold_io`, comando `build-gold`, só local). O DuckDB (E04) foi instalado em 2026-12-08 com autorização da aluna (duckdb 2.0.1) e lê os Parquet da gold.
 
 ---
 
@@ -242,6 +243,7 @@ Bucket `tcg` [D] L22. Layout implementado na T-11 [F]:
 | `fato_carteira_diaria` | Fato | Carteira × cenário de taxa (0,15 e 0,0) × data: valor dos ativos, caixa, total, `retorno_acumulado`, flags de fallback e de preço carry-forward |
 
 - O formato é Parquet no RustFS, lido pelo DuckDB com `httpfs`, ou de uma cópia local.
+- **Base implementada em 2026-12-08:** `build-gold` grava localmente em `.pfl/gold/<tabela>/group_id=24448/<tabela>.parquet` (atômico, determinístico) as tabelas acima, mais `fato_alocacao` (composição de cada carteira em D0, para auditoria) e `carteira_turma` (prévia local do contrato RF-18). O cálculo usa Decimal em Python (E13), e a PTAX de dia sem boletim é buscada pelo último Fechamento anterior, com a mesma semântica do `ASOF JOIN` (E20). Os valores monetários são gravados como DECIMAL(20,6) e as taxas como DECIMAL(20,10). A publicação em `gold/` e `gold_turma/` no RustFS terá gate próprio.
 - Os filtros de US$ 1 e US$ 5 e a exclusão de Code Card (RF-11) são aplicados **nas consultas das perguntas**, não na gravação da gold: corte estrito em D0, `> US$ 1` na Pergunta 1 e `> US$ 5` na Pergunta 5 [D] P12.
 
 ### 4.5 Simulação de carteiras
@@ -254,8 +256,10 @@ Bucket `tcg` [D] L22. Layout implementado na T-11 [F]:
   3. Avançar dia a dia: ativos avaliados por `unidades × market_price × (1 − taxa_venda) × PTAX_compra`; item sem preço no dia usa o último preço observado, com flag de carry-forward [D] P06; caixa acumulado por `∏(1 + taxa_dia/100)` só nos dias úteis [D] L18.
   4. Gerar os 2 cenários (`taxa_venda` 0,15 e 0,0). `dolar` e `cdi` são isentas da taxa.
 - **`cesta_raras` [D] P08:** 10 cartas (pares `productId` + `subTypeName`, excluídos selados e Code Cards) de maior `market_price` em D0; desempate por `productId` e `subTypeName` crescentes, para a escolha ser determinística (RNF-05). R$ 100,00 por carta, unidades inteiras, sobra no caixa, sem rebalanceamento. A regra é registrada no ADR-010 na T-41.
-- A `propria` verifica se o ADR-009 existe (por exemplo, o arquivo `docs/adr/ADR-009*.md` presente). Sem ele, gera o status "bloqueada: ADR ausente" (RF-16).
-- O `selado` sem booster box válida, ou com preço acima de R$ 1.000, exige o ADR-008. Sem ele, a execução falha (CA-15.3). **Com o preço observado em 04/12 (≈ R$ 2.101,77), o ADR-008 será necessário** (spec §4.4).
+- A `propria` verifica se existe `docs/adr/ADR-009-*.md` com a linha `**Status:** Aprovado`. Sem ele, gera o status "bloqueada: ADR ausente" (RF-16). Com ele, aplica o ADR-009: cartas prioridade, cota igual truncada no centavo, unidades inteiras, sem rebalanceamento.
+- O `selado` sem booster box válida, ou com preço acima de R$ 1.000, exige o ADR-008 aprovado (mesma verificação). Sem ele, a execução falha com "fallback requer ADR-008" (CA-15.3), o que aconteceu com os dados reais antes do ADR. Com ele, compra o selado elegível de maior valor que caiba em R$ 1.000 em D0.
+- **Caixa e CDI:** a taxa publicada para o dia d remunera de d ao dia seguinte; o caixa em D é `caixa_D0 × ∏(1 + taxa/100)` das taxas de [D0, D). Dia útil sem taxa publicada marca `cdi_pendente`.
+- **`dolar`:** a compra é em centavos de dólar (`floor(1000 / PTAX_venda)` no centavo) e o resto vai para o caixa.
 
 ### 4.6 `gold_turma/carteira/`
 - O Publicador grava **apenas** `gold_turma/carteira/group_id=24448/carteira.parquet` no bucket `tcg` [D] L2, e nunca altera nem apaga objetos de outros.
@@ -303,7 +307,7 @@ docs/adr/           # ADR-001 ... ADR-010
 | RT-09 | Limites de requisição ou mudança de formato das fontes (TCGCSV documentado; BCB sem limite publicado [D] L12) | Baixa | Médio | User-Agent identificado, uma coleta por dia, validação Pydantic que acusa a mudança de formato em `rejeicoes` | RNF-13, RF-06 |
 | RT-10 | Imagens do TCGplayer não carregam no dashboard (hotlink ou CORS) | Média | Baixo | Aviso "imagem indisponível" e link sempre presente | RF-13 |
 | RT-11 | Erro de arredondamento quebra a reconciliação dos efeitos e do CDI | Média | Médio | Decimal (E13) e tolerância de 0,01 | RF-10, RF-15 |
-| RT-13 | Booster box acima de R$ 1.000 deixa o `selado` sem compra | Alta (observado em 04/12) | Médio | ADR-008 com o fallback antes da T-29; sem ele, a carteira falha com mensagem explícita | RF-15 (CA-15.3) |
+| RT-13 | Booster box acima de R$ 1.000 deixa o `selado` sem compra | Alta (observado em 04/12) | Médio | **Mitigado em 2026-12-08:** ADR-008 aprovado (fallback para a Elite Trainer Box em D0 = 04/12); sem ele, a carteira falha com mensagem explícita | RF-15 (CA-15.3) |
 | RT-12 | Silvers dos colegas ausentes ou fora do padrão | Alta | Baixo (só as visões entre coleções) | Leitura tolerante com aviso, sem dependência para as visões da própria coleção | R7, RF-12 |
 
 ---
@@ -312,8 +316,8 @@ docs/adr/           # ADR-001 ... ADR-010
 
 ### 6.1 Situação depois da T-07
 - **Encerradas na T-06/T-07** (spec §4.2 e §4.3): L1 a L3, L8 a L10, L12 a L23; H2 (em parte), H11 a H13, H15 a H17 e H22. L21 foi dispensada pela decisão P24 (agendador local).
-- **Aberto por decisão:** ADR-009 (carteira `propria`), bloqueia só a T-33.
-- **Necessário pelos dados:** ADR-008 (fallback do `selado`), antes da T-29 (RT-13).
+- **Fechados em 2026-12-08:** ADR-009 (carteira `propria`) e ADR-008 (fallback do `selado`, RT-13), em docs/adr/.
+- **DuckDB (E04):** instalado em 2026-12-08 com autorização da aluna (duckdb 2.0.1).
 - **Verificação na T-37:** onde ler os dados das outras coleções (perguntas 3 a 5), tolerante à ausência (RT-12).
 - **Medições e escolhas de implementação, não bloqueantes:** H6, H7, H14 (tolerância proposta 0,01), H18 a H21 e H23.
 
@@ -321,7 +325,7 @@ docs/adr/           # ADR-001 ... ADR-010
 - Credenciais e permissão de escrita no RustFS da turma, configuradas no `.env` local. O agente nunca as lê.
 - Python e uv instalados, mais acesso de rede às 3 fontes.
 - A tarefa `PFL-24448-coleta-diaria` registrada no Agendador de Tarefas e a máquina ligada às 18:00 (E10).
-- Os ADRs exigidos antes de implementar: **ADR-009** (`propria`) e **ADR-008** (fallback do `selado`).
+- Os ADRs exigidos antes de implementar: **ADR-009** (`propria`) e **ADR-008** (fallback do `selado`), ambos aprovados em 2026-12-08. O commit do ADR-009 precisa vir antes do commit da implementação da `propria` (CA-16.2).
 
 ### 6.3 Marcos
 | Data | Marco | Situação |

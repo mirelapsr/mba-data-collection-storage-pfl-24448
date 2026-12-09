@@ -1364,3 +1364,119 @@ Pare ao final desta resposta e aguarde minha revisão antes de commitar o Bloco 
 ```
 
 **Commit:** `feat(T-22): alinha silver ao padrao da turma e publica no RustFS [RF-06] [RF-07] [RF-19]`
+
+---
+
+## Etapa 6, Bloco 2: ADR-008, ADR-009 e base da camada Gold (T-23 a T-33)
+
+**Data:** 2026-12-08
+
+**Prompt recebido:** o prompt registrado literalmente na seção anterior ("Prompt de aprovação (literal)" da T-22, Passo 2), **Bloco 2**, itens 4 e 5. O Bloco 1 do mesmo prompt resultou no commit `9aadb68`.
+
+**Dados reais usados em D0 = 2026-12-04:** silver local `build=2261a0d53a06fa61` (a mesma publicada no RustFS), partição `preco_diario/…/data=2026-12-04` e PTAX de Fechamento de 04/12 (compra 5,6928, venda 5,6934). Nenhuma chamada de rede e nenhuma escrita remota.
+
+**ADRs (docs/adr/):**
+- **ADR-008** (`selado`): a booster box `654137` custa US$ 369,16 × 5,6934 = **R$ 2.101,78** em D0, acima de R$ 1.000,00. Fallback: o selado elegível de maior valor que caiba no orçamento (sem cartas e sem Code Card, com `market_price` válido, desempate por `productId` e `subTypeName`).
+  - Ativo: **Elite Trainer Box `654136`** (US$ 149,12, R$ 848,999808).
+  - Compra: **1 unidade**; caixa **R$ 151,000192** rendendo CDI; `fallback_usado = true`.
+- **ADR-009** (`propria`): as 6 cartas prioridade foram mapeadas por número e nome, todas com um acabamento (`Holofoil`), nenhuma Code Card. N = 6, cota **R$ 166,66**.
+
+  | Carta | productId | R$ em D0 | Unidades |
+  |---|---|---|---|
+  | Mega Charizard X ex 125/094 | 662184 | 2.996,38 | 0 |
+  | Mega Charizard X ex 130/094 | 662185 | 1.000,67 | 0 |
+  | Mega Charizard X ex 109/094 | 662183 | 116,89 | 1 |
+  | Toxtricity 103/094 | 662235 | 9,34 | 17 |
+  | Nymble 096/094 | 662204 | 6,89 | 24 |
+  | Zacian 100/094 | 662245 | 19,41 | 8 |
+
+  Investido R$ 596,269782; caixa **R$ 403,730218** rendendo CDI; sem rebalanceamento.
+- Antes dos ADRs, o `build-gold` real falhou com "fallback requer ADR-008 (booster box custa R$ 2101.78 em D0, acima de R$ 1.000,00)", conforme o CA-15.3.
+
+**Base da Gold implementada (local, sem rede, sem escrita remota):**
+- `src/pfl/gold.py`:
+  - leitura da silver local;
+  - `dim_produto` (carta, selado, code_card) e `dim_data`;
+  - `fato_mercado_diario` e `fato_preco_diario` (BRL pela PTAX de venda; dia sem boletim usa o Fechamento anterior, com marca; sem boletim, BRL nulo);
+  - decomposição de efeitos P11 e `fato_efeitos`;
+  - filtros estritos sem Code Card.
+- `src/pfl/carteiras.py`:
+  - as 5 carteiras com Decimal e caixa rendendo CDI composto;
+  - avaliação diária com carry-forward marcado;
+  - cenários `SALE_FEE_RATE` e 0,0, com `dolar` e `cdi` isentas;
+  - verificação de ADR aprovado (`**Status:** Aprovado`) e prévia do contrato `gold_turma` (RF-18).
+- `src/pfl/gold_io.py`: esquemas explícitos (DECIMAL(20,6) e (20,10)); gravação atômica em `.pfl/gold/<tabela>/group_id=24448/<tabela>.parquet`.
+- `src/pfl/cli.py`: subcomando `build-gold`.
+- `tests/test_gold.py` (14 testes) e `tests/test_carteiras.py` (25 testes): CA-08.1 (sem órfãos), CA-09.1 a 09.3, CA-10.1 e 10.2, CA-11.1 e 11.2, CA-15.1 a 15.5, CA-16.1, CA-17.1 e 17.2, RF-18 e determinismo por bytes.
+- O DuckDB (plano E04) **não foi instalado**: depende de autorização da aluna (AGENTS.md §2.2). A gold em Parquet fica pronta para ele.
+
+**Execução local:** `uv run python -m pfl build-gold`, em 0,10 s. D0 = 2026-12-04, DN = 2026-12-08.
+
+| Carteira | Caixa em D0 (R$) | DN com taxa 0,15 (R$) | DN sem taxa (R$) |
+|---|---|---|---|
+| `selado` (fallback) | 151,00 | 895,72 | 1.027,11 |
+| `cesta_raras` | 456,11 | 919,62 | 1.001,33 |
+| `propria` | 403,73 | 906,24 | 994,85 |
+| `dolar` | 0,01 | 1.013,81 | 1.013,81 |
+| `cdi` | 1.000,00 | 1.001,02 | 1.001,02 |
+
+Tabelas: `dim_produto` 159, `dim_data` 5, `fato_mercado_diario` 5, `fato_preco_diario` 968, `fato_efeitos` 241, `dim_carteira` 5, `fato_alocacao` 17, `fato_carteira_diaria` 50, `carteira_turma` 25. A data de 05/12 é avaliada com o último preço observado (`carry_forward`) e a PTAX de 04/12 (`ptax_anterior`); a silver continua sem preço nessa data.
+
+**Verificação:** `uv run pytest` → 230 passaram; `uv run ruff check .` → sem erros; `uv run ruff format --check .` → 43 arquivos formatados.
+
+**Documentação:** spec (revisão de 2026-12-08, RF-15, §4.2 e §4.4 itens 1 e 2), plano (§4.4, §4.5, RT-13, §6.1 e §6.2), tasks (T-29, T-32 e T-33 ✅; T-23 a T-28, T-30 e T-31 🔄 com a base implementada) e README.
+
+**Pontos para a revisão:**
+- Pela regra aprovada, as duas cartas mais valiosas da `propria` (125/094 e 130/094) recebem 0 unidades em D0, e cerca de 40% da carteira começa em caixa. Mudar isso exige um novo ADR.
+- A `cesta_raras` também fica com R$ 456,11 em caixa, porque as 3 cartas mais caras custam mais que R$ 100.
+- CA-16.2: o ADR-009 precisa ser commitado **antes** do código da `propria`. Por isso o Bloco 2 vai em dois commits, primeiro os ADRs.
+- Instalar o DuckDB: pendente de autorização.
+
+**Gate:** aprovado pela aluna em 2026-12-08: textos do ADR-008 e do ADR-009 aprovados, incluindo a alocação da `propria` com 0 unidades nas duas Charizards acima da cota em D0 (sem olhar o futuro). A instalação do DuckDB foi autorizada.
+
+**Depois da aprovação:**
+- `uv add duckdb` instalou o **duckdb 2.0.1** (`pyproject.toml` e `uv.lock`).
+- Novo teste `test_duckdb_le_a_gold_sem_chaves_orfas_ca_08_1` (`tests/test_carteiras.py`, agora com 26 testes): o DuckDB lê os Parquet da gold e encontra 0 chaves órfãs (CA-08.1).
+- Na gold real local, o DuckDB também encontrou 0 órfãos de produto e de data, e os mesmos valores de DN da tabela acima.
+- T-23 passa de "consulta DuckDB depende da instalação" para base com a consulta DuckDB coberta.
+- Verificação: `uv run pytest` → 231 passaram; ruff check e format limpos.
+
+**Prompt de aprovação (literal):**
+
+```text
+[C] Personagem
+Você é um engenheiro de dados sênior atuando em Spec-Driven Development (SDD) no repositório individual do aluno na disciplina Data Collection and Storage (MBA em Engenharia de Dados — Mackenzie, Professor Afonso). Estamos na Etapa 6 (implementação acelerada em blocos coesos e auditáveis) para a coleção ME02: Phantasmal Flames (groupId = 24448, sigla PFL). Não execute comandos destrutivos nem exponha segredos.
+
+[R] Pedido
+Leia AGENTS.md, docs/01_objetivos_negocio.md, docs/fontes.md, specs/spec.md, specs/plan.md, specs/tasks.md e docs/prompts.md (considerando o commit 9aadb68 concluído), e execute a finalização do Bloco 2 na ordem abaixo:
+
+1. Aprovo os textos do ADR-008 e do ADR-009 (incluindo a alocação da carteira propria com as 6 cartas prioridade e 0 unidades nas duas Charizards acima da cota individual em D0, sem olhar o futuro) e autorizo instalar o duckdb com uv add duckdb caso necessário para a base analítica/DuckDB.
+2. Atualize o gate de aprovação da seção "Etapa 6, Bloco 2" em docs/prompts.md incluindo este prompt literal.
+3. Rode uv run pytest, uv run ruff check . e uv run ruff format --check ., verifique que .env e .pfl/ não entram no stage em nenhum momento, e faça DOIS commits locais (SEM git push):
+   - Commit 1 (apenas docs/adr/): docs(T-32): registra ADR-008 e ADR-009 das carteiras selado e propria [RF-15] [RF-16]
+   - Commit 2 (demais arquivos alterados/novos do Bloco 2): feat(T-33): implementa base da gold e simulacao das carteiras [RF-08] [RF-09] [RF-10] [RF-11] [RF-15] [RF-16] [RF-17]
+4. Confirme a ordem com git log --oneline -- docs/adr/ADR-009* src/pfl/carteiras.py, rode novamente uv run pytest, uv run ruff check . e uv run ruff format --check ., e pare ao final aguardando minha revisão antes de avançar.
+
+[E] Exemplos
+- Dois commits limpos em sequência, com docs/adr/ antes do código das carteiras, sem .env, sem .pfl/ e sem git push.
+- pytest e ruff passando após a instalação do duckdb e os commits.
+
+[A] Ajustes
+- Nunca leia, abra ou exiba valores de .env ou credenciais/segredos em código, logs, testes, docs, prompts ou respostas.
+- Nunca apague ou sobrescreva objetos em raw/ e não execute git push.
+- Pare ao final e aguarde minha revisão antes de avançar.
+
+[T] Tipo de saída
+Responda em português com:
+1. Resumo dos dois commits do Bloco 2 (hashes, mensagens, arquivos e verificação da ordem no git log).
+2. Status da instalação do duckdb e das tarefas em specs/tasks.md.
+3. Resultado de uv run pytest, uv run ruff check . e uv run ruff format --check . e estado do git status.
+4. Registro resumido em docs/prompts.md e próximos passos sugeridos.
+
+[E] Extras
+Pare ao final desta resposta e aguarde minha revisão antes de avançar.
+```
+
+**Commits (sem `git push`), nesta ordem, para o CA-16.2:**
+1. `docs(T-32): registra ADR-008 e ADR-009 das carteiras selado e propria [RF-15] [RF-16]` (só `docs/adr/`);
+2. `feat(T-33): implementa base da gold e simulacao das carteiras [RF-08] [RF-09] [RF-10] [RF-11] [RF-15] [RF-16] [RF-17]`.

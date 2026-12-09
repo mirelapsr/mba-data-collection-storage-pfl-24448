@@ -8,6 +8,7 @@ requires-python = ">=3.11"
 # Dependências de runtime entram nas tarefas que as usam (ex.: pydantic-settings na T-09).
 dependencies = [
     "boto3>=1.44.19",
+    "duckdb>=2.0.1",
     "pyarrow>=26.0.1",
     "pydantic-settings>=2.16.4",
 ]

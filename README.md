@@ -61,4 +61,12 @@ uv run python -m pfl rebuild-silver --allow-remote-write   # também publica em 
 - RustFS: chave nova com `If-None-Match: *`; sem mudança, nada é gravado; com mudança, substituição com `If-Match`. Nunca apaga, nunca grava fora de `silver/…/group_id=24448/`.
 - `marketPrice` nulo continua NULL; registros inválidos vão para `quarentena` com o motivo, e as lacunas da série para `lacunas`.
 
+### Gold e carteiras (base, T-23 a T-33)
+```bash
+uv run python -m pfl build-gold        # lê .pfl/silver/CURRENT e grava .pfl/gold/ (só local)
+```
+- Sem rede e sem escrita no RustFS. D0 e DN vêm dos dados (`--d0`/`--dn` para testes).
+- Tabelas: `dim_produto`, `dim_data`, `fato_mercado_diario`, `fato_preco_diario` (USD e BRL pela PTAX de venda, com o Fechamento anterior em dia sem boletim), `fato_efeitos`, `dim_carteira`, `fato_alocacao`, `fato_carteira_diaria` (cenários `SALE_FEE_RATE` e 0,0) e `carteira_turma` (prévia do contrato RF-18).
+- Regras das carteiras `selado` e `propria`: [ADR-008](docs/adr/ADR-008-fallback-carteira-selado.md) e [ADR-009](docs/adr/ADR-009-carteira-propria.md).
+
 > Comandos de coleta, reconstrução (`silver`/`gold`), testes (`pytest`) e dashboard serão atualizados à medida que cada etapa do projeto for implementada e validada.

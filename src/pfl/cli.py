@@ -36,6 +36,9 @@ from typing import Any, TextIO
 
 from pfl.collectors import SourceUrls, build_targets, collect_target
 from pfl.config import ConfigError, Settings, load_settings
+from pfl.gold import GoldError, current_silver_dir, load_silver
+from pfl.gold_io import DEFAULT_GOLD_DIR, build_gold
+from pfl.gold_io import write_local as write_gold_local
 from pfl.http import HttpClient, UrllibHttpClient
 from pfl.raw_layout import RawLayout, RunManifest, Source, TargetOutcome, collection_date
 from pfl.raw_writer import RawWriter
@@ -114,6 +117,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="também publica o build sob silver/ no RustFS (PUT condicional)",
     )
     silver.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
+
+    gold = sub.add_parser(
+        "build-gold", help="monta a gold e as carteiras a partir da silver local (sem rede)"
+    )
+    gold.add_argument("--silver-dir", type=Path, default=DEFAULT_OUT_DIR)
+    gold.add_argument("--out-dir", type=Path, default=DEFAULT_GOLD_DIR)
+    gold.add_argument("--repo-root", type=Path, default=Path("."), help="onde ficam os ADRs")
+    gold.add_argument("--d0", type=_parse_date, help="D0 (padrão: 1ª data com preços, P07)")
+    gold.add_argument("--dn", type=_parse_date, help="DN (padrão: última data com preços)")
     return parser
 
 
@@ -289,6 +301,42 @@ def run_rebuild_silver(
     return EXIT_OK
 
 
+def run_build_gold(args: argparse.Namespace, settings: Settings, *, out: TextIO) -> int:
+    started = time.perf_counter()
+    try:
+        silver = load_silver(current_silver_dir(args.silver_dir))
+        result = build_gold(
+            silver,
+            taxa_venda=settings.sale_fee_rate,
+            repo_root=args.repo_root,
+            d0=args.d0,
+            dn=args.dn,
+        )
+        path = write_gold_local(result, args.out_dir)
+    except GoldError as exc:
+        print(f"erro: {exc}", file=out)
+        return EXIT_FAILURE
+    sim = result.simulacao
+    print(f"gold local em {path} (D0={sim.d0}, DN={sim.dn})", file=out)
+    print(f"  tabelas: {result.counts()}", file=out)
+    final = {
+        (r["carteira"], r["taxa_venda"]): r["valor_brl"] for r in sim.diario if r["data"] == sim.dn
+    }
+    for aloc in sim.alocacoes:
+        valores = ", ".join(
+            f"taxa {taxa}: R$ {valor:.2f}"
+            for (carteira, taxa), valor in final.items()
+            if carteira == aloc.carteira
+        )
+        print(
+            f"  {aloc.carteira}: {aloc.status}; caixa D0 R$ {aloc.caixa_inicial:.2f}; "
+            f"fallback={aloc.fallback_usado}; DN {valores or '-'}",
+            file=out,
+        )
+    print(f"  tempo: {time.perf_counter() - started:.2f} s", file=out)
+    return EXIT_OK
+
+
 def run_schedule_command(
     out: TextIO,
     *,
@@ -372,4 +420,6 @@ def main(
         )
     if args.command == "rebuild-silver":
         return run_rebuild_silver(args, settings, client_factory=client_factory, out=out)
+    if args.command == "build-gold":
+        return run_build_gold(args, settings, out=out)
     return run_storage_check(args, settings, client_factory=client_factory, out=out)
