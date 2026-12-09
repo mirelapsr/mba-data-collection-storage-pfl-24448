@@ -56,8 +56,9 @@ uv run python -m pfl rebuild-silver --read-remote          # lê raw/ (só leitu
 uv run python -m pfl rebuild-silver --allow-remote-write   # também publica em silver/ no RustFS
 ```
 - Lê só `raw/`, sem rede às fontes; nunca grava, copia ou apaga em `raw/`.
-- Tabelas: `produtos`, `precos`, `ptax`, `cdi`, `rejeicoes`, `lacunas` e `datas_referencia` (auditoria da data de negócio do build TCGCSV).
-- O build é identificado pelo conteúdo de `raw/`: rodar de novo sem dados novos não grava nada; com dados novos, cria um build novo sem apagar o anterior.
-- `marketPrice` nulo continua NULL; registros inválidos vão para `rejeicoes` com o motivo.
+- Padrão da turma, sob `silver/<tabela>/group_id=24448/`: `produto`, `preco_diario` (particionado por `data=AAAA-MM-DD`, a data de referência do build TCGCSV), `cambio_diario` (PTAX de Fechamento), `cdi_diario`, `colecao` e `quarentena`. Auditoria da PFL no mesmo layout: `lacunas` e `datas_referencia`.
+- Local: `.pfl/silver/build=<id>/` (o id vem do conteúdo de `raw/`), com o manifesto `_manifest.json` e o ponteiro `CURRENT`.
+- RustFS: chave nova com `If-None-Match: *`; sem mudança, nada é gravado; com mudança, substituição com `If-Match`. Nunca apaga, nunca grava fora de `silver/…/group_id=24448/`.
+- `marketPrice` nulo continua NULL; registros inválidos vão para `quarentena` com o motivo, e as lacunas da série para `lacunas`.
 
 > Comandos de coleta, reconstrução (`silver`/`gold`), testes (`pytest`) e dashboard serão atualizados à medida que cada etapa do projeto for implementada e validada.

@@ -271,7 +271,9 @@ def run_rebuild_silver(
     elapsed = perf_counter() - started
     result = report.result
     print(f"build={result.build_id} objetos_brutos={len(result.inputs)}", file=out)
-    print(f"  tabelas: {result.counts()}", file=out)
+    print(f"  tabelas (padrão da turma): {report.rows()}", file=out)
+    partitions = sum(1 for key in report.files if "/data=" in key)
+    print(f"  arquivos: {len(report.files)} (preco_diario: {partitions} partições)", file=out)
     print(f"  lacunas por tipo: {result.lacunas_por_tipo()}", file=out)
     print(f"  local: {report.local.path} ({report.local.status})", file=out)
     if report.published is None:
@@ -279,7 +281,8 @@ def run_rebuild_silver(
     else:
         print(
             f"  RustFS: {len(report.published.created)} criados, "
-            f"{len(report.published.already_exists)} já existiam",
+            f"{len(report.published.unchanged)} inalterados, "
+            f"{len(report.published.replaced)} substituídos (If-Match)",
             file=out,
         )
     print(f"  tempo: {elapsed:.2f} s", file=out)

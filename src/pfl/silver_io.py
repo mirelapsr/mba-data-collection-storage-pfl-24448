@@ -4,18 +4,22 @@ Atende spec RF-07, RNF-04 e RNF-05.
 
 - **Leitura de `raw/`:** `S3RawSource` só lista e lê (`list_objects_v2`, `get_object`)
   os três prefixos da coleção. Nenhum caminho deste módulo grava, copia ou apaga em `raw/`.
+- **Padrão da turma (decisão de 2026-12-08):** tabelas `produto`, `preco_diario`
+  (particionada por `data=AAAA-MM-DD`), `cambio_diario`, `cdi_diario`, `colecao` e
+  `quarentena` sob `silver/<tabela>/group_id=24448/`, com os tipos observados na silver
+  dos colegas (ids int32, preços double, `data_hora_cotacao` timestamp[us]). As tabelas de
+  auditoria `lacunas` e `datas_referencia` seguem o mesmo layout.
 - **Build identificado pelo conteúdo:** o `build_id` é o hash das chaves e dos SHA-256 dos
-  objetos brutos mais a versão das regras (`SILVER_RULES_VERSION`). O mesmo `raw/` gera o
-  mesmo build, byte a byte (RNF-05); um `raw/` novo gera um build novo.
-- **Layout (decisão confirmada em 2026-12-05):** `silver/<tabela>/group_id=24448/build=<id>/
-  <tabela>.parquet`, mais o manifesto `silver/_builds/group_id=24448/build=<id>.json`, que é
-  gravado **por último** e marca o build como completo.
-- **Local, atômico:** o build é montado num diretório temporário e só então renomeado para
-  `<out>/build=<id>/`; o ponteiro `<out>/CURRENT` é trocado no fim. Uma falha no meio deixa
-  a silver anterior intacta.
-- **Publicação no RustFS (opcional):** PUT condicional (`If-None-Match: *`, H22 confirmada)
-  só em chaves sob `silver/`. Chave já existente não é sobrescrita: como a chave contém o
-  `build_id`, o conteúdo esperado é o mesmo, e o SHA-256 é conferido.
+  objetos brutos mais a versão das regras. O mesmo `raw/` gera os mesmos bytes (RNF-05).
+  O manifesto do build (entradas, contagens, SHA-256) fica **só no diretório local**.
+- **Local, atômico:** o build é montado num diretório temporário e renomeado para
+  `<out>/build=<id>/`; o ponteiro `<out>/CURRENT` é trocado no fim.
+- **Publicação no RustFS (opcional), só em `silver/<tabela>/group_id=24448/`:**
+  1. `PUT` com `If-None-Match: *` cria a chave nova;
+  2. se a chave existe com o mesmo SHA-256, nada é gravado (`unchanged`);
+  3. se existe com outro conteúdo, é substituída com `If-Match: <ETag lido>` (decisão da
+     aluna, 2026-12-08). Uma mudança concorrente (412) ou um servidor sem suporte a
+     `If-Match` interrompe a publicação **sem sobrescrever**. Nada é apagado.
 """
 
 from __future__ import annotations
@@ -24,6 +28,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import uuid
 from collections.abc import Iterable
@@ -39,77 +44,80 @@ from pfl import GROUP_ID
 from pfl.raw_layout import RawLayout, Source
 from pfl.raw_writer import metadata_value
 from pfl.silver_build import (
+    CLASS_TABLES,
     SILVER_RULES_VERSION,
-    TABLES,
     RawObject,
     SilverResult,
     build_silver,
+    to_class_tables,
 )
 
 SILVER_PREFIX = "silver/"
 DEFAULT_OUT_DIR = Path(".pfl/silver")
+MANIFEST_FILE = "_manifest.json"  # só local; não é publicado
 
-_PRICE = pa.decimal128(18, 6)
+_ID = pa.int32()
+_MONEY = pa.float64()
 SCHEMAS: dict[str, pa.Schema] = {
-    "produtos": pa.schema(
+    "produto": pa.schema(
         [
-            ("data_referencia", pa.date32()),
-            ("data_coleta", pa.date32()),
-            ("product_id", pa.int64()),
+            ("product_id", _ID),
+            ("group_id", _ID),
             ("nome", pa.string()),
-            ("nome_limpo", pa.string()),
-            ("tipo", pa.string()),
+            ("tipo_produto", pa.string()),
             ("raridade", pa.string()),
             ("numero", pa.string()),
             ("image_url", pa.string()),
             ("url", pa.string()),
-            ("category_id", pa.int64()),
-            ("group_id", pa.int64()),
-            ("modified_on", pa.string()),
-            ("raw_key", pa.string()),
         ]
     ),
-    "precos": pa.schema(
+    "preco_diario": pa.schema(
         [
-            ("data_referencia", pa.date32()),
-            ("data_coleta", pa.date32()),
-            ("product_id", pa.int64()),
-            ("sub_type_name", pa.string()),
-            ("low_price", _PRICE),
-            ("mid_price", _PRICE),
-            ("high_price", _PRICE),
-            ("market_price", _PRICE),
-            ("direct_low_price", _PRICE),
-            ("raw_key", pa.string()),
-        ]
-    ),
-    "ptax": pa.schema(
-        [
-            ("data_referencia", pa.date32()),
-            ("tipo_boletim", pa.string()),
-            ("data_hora_cotacao", pa.string()),
-            ("cotacao_compra", _PRICE),
-            ("cotacao_venda", _PRICE),
-            ("paridade_compra", _PRICE),
-            ("paridade_venda", _PRICE),
-            ("raw_key", pa.string()),
-        ]
-    ),
-    "cdi": pa.schema(
-        [
-            ("data_referencia", pa.date32()),
-            ("taxa_dia_pct", pa.decimal128(18, 8)),
-            ("raw_key", pa.string()),
-        ]
-    ),
-    "rejeicoes": pa.schema(
-        [
+            ("data", pa.date32()),
+            ("product_id", _ID),
+            ("group_id", _ID),
+            ("acabamento", pa.string()),
+            ("market_price", _MONEY),
+            ("low_price", _MONEY),
+            ("mid_price", _MONEY),
+            ("high_price", _MONEY),
+            ("moeda", pa.string()),
             ("fonte", pa.string()),
-            ("dataset", pa.string()),
-            ("raw_key", pa.string()),
-            ("indice", pa.int64()),
+            ("chave_raw", pa.string()),
+        ]
+    ),
+    "cambio_diario": pa.schema(
+        [
+            ("data", pa.date32()),
+            ("cotacao_compra", _MONEY),
+            ("cotacao_venda", _MONEY),
+            ("data_hora_cotacao", pa.timestamp("us")),
+            ("boletim", pa.string()),
+            ("chave_raw", pa.string()),
+        ]
+    ),
+    "cdi_diario": pa.schema(
+        [
+            ("data", pa.date32()),
+            ("taxa_dia", _MONEY),
+            ("chave_raw", pa.string()),
+        ]
+    ),
+    "colecao": pa.schema(
+        [
+            ("group_id", _ID),
+            ("nome", pa.string()),
+            ("sigla", pa.string()),
+            ("data_lancamento", pa.date32()),
+            ("responsavel", pa.string()),
+        ]
+    ),
+    "quarentena": pa.schema(
+        [
+            ("tabela", pa.string()),
             ("motivo", pa.string()),
-            ("registro", pa.string()),
+            ("chave_raw", pa.string()),
+            ("conteudo", pa.string()),
         ]
     ),
     "lacunas": pa.schema(
@@ -137,20 +145,37 @@ SCHEMAS: dict[str, pa.Schema] = {
         ]
     ),
 }
-if set(SCHEMAS) != set(TABLES):  # guarda de desenvolvimento
-    raise RuntimeError("SCHEMAS e TABLES da silver divergem")
+if set(SCHEMAS) != set(CLASS_TABLES):  # guarda de desenvolvimento
+    raise RuntimeError("SCHEMAS e CLASS_TABLES da silver divergem")
+
+# Nome do arquivo de cada tabela (igual ao da silver dos colegas nas seis tabelas comuns).
+FILE_NAMES = {
+    "produto": "produto",
+    "preco_diario": "preco",
+    "cambio_diario": "cambio",
+    "cdi_diario": "cdi",
+    "colecao": "colecao",
+    "quarentena": "quarentena",
+    "lacunas": "lacunas",
+    "datas_referencia": "datas_referencia",
+}
+PARTITIONED = "preco_diario"
 
 
 class SilverWriteError(RuntimeError):
     """Falha ao gravar ou publicar a silver. A mensagem não contém credenciais."""
 
 
-def table_key(table: str, build_id: str, group_id: int = GROUP_ID) -> str:
-    return f"{SILVER_PREFIX}{table}/group_id={group_id}/build={build_id}/{table}.parquet"
+def table_prefix(table: str, group_id: int = GROUP_ID) -> str:
+    return f"{SILVER_PREFIX}{table}/group_id={group_id}/"
 
 
-def manifest_key(build_id: str, group_id: int = GROUP_ID) -> str:
-    return f"{SILVER_PREFIX}_builds/group_id={group_id}/build={build_id}.json"
+def table_key(table: str, group_id: int = GROUP_ID, data: Any = None) -> str:
+    """Chave de uma tabela; `preco_diario` exige a `data` da partição."""
+    if (table == PARTITIONED) != (data is not None):
+        raise ValueError(f"partição data= só existe (e é obrigatória) em {PARTITIONED}")
+    partition = f"data={data.isoformat()}/" if data is not None else ""
+    return f"{table_prefix(table, group_id)}{partition}{FILE_NAMES[table]}.parquet"
 
 
 def to_parquet_bytes(table: str, rows: list[dict[str, Any]]) -> bytes:
@@ -161,30 +186,37 @@ def to_parquet_bytes(table: str, rows: list[dict[str, Any]]) -> bytes:
 
 
 def build_files(result: SilverResult, group_id: int = GROUP_ID) -> dict[str, bytes]:
-    """Arquivos do build (chave → bytes), com o manifesto por último. Sem timestamps."""
+    """Arquivos da silver no padrão da turma (chave → bytes). Sem timestamps."""
+    tables = to_class_tables(result)
     files: dict[str, bytes] = {}
-    tables = {}
-    for table in TABLES:
-        body = to_parquet_bytes(table, result.tables[table])
-        key = table_key(table, result.build_id, group_id)
-        files[key] = body
-        tables[table] = {
-            "key": key,
-            "rows": len(result.tables[table]),
-            "sha256": hashlib.sha256(body).hexdigest(),
-        }
+    for table in CLASS_TABLES:
+        rows = tables[table]
+        if table == PARTITIONED:
+            by_date: dict[Any, list[dict[str, Any]]] = {}
+            for row in rows:
+                by_date.setdefault(row["data"], []).append(row)
+            for d in sorted(by_date):
+                files[table_key(table, group_id, d)] = to_parquet_bytes(table, by_date[d])
+        else:
+            files[table_key(table, group_id)] = to_parquet_bytes(table, rows)
+    return files
+
+
+def build_manifest(
+    result: SilverResult, files: dict[str, bytes], group_id: int = GROUP_ID
+) -> bytes:
+    """Manifesto local do build: entradas brutas, contagens e SHA-256 de cada arquivo."""
+    tables = to_class_tables(result)
     manifest = {
         "build_id": result.build_id,
         "group_id": group_id,
         "silver_rules_version": SILVER_RULES_VERSION,
         "inputs": [{"raw_key": k, "sha256": s} for k, s in result.inputs],
-        "tables": tables,
+        "rows": {name: len(tables[name]) for name in CLASS_TABLES},
+        "files": {key: hashlib.sha256(body).hexdigest() for key, body in files.items()},
         "lacunas_por_tipo": result.lacunas_por_tipo(),
     }
-    files[manifest_key(result.build_id, group_id)] = (
-        json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
-    ).encode("utf-8")
-    return files
+    return (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode()
 
 
 # Leitura de raw/ (somente leitura) -------------------------------------------------------
@@ -264,52 +296,87 @@ def current_build(out_dir: Path) -> str | None:
 @dataclass
 class PublishResult:
     created: list[str] = field(default_factory=list)
-    already_exists: list[str] = field(default_factory=list)
+    unchanged: list[str] = field(default_factory=list)
+    replaced: list[str] = field(default_factory=list)
+
+
+def _error_code(exc: ClientError) -> tuple[str, str]:
+    code = str(exc.response.get("Error", {}).get("Code", ""))
+    status = str(exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode", ""))
+    return code, status
+
+
+def _is_precondition_failed(exc: ClientError) -> bool:
+    code, status = _error_code(exc)
+    return code in {"PreconditionFailed", "412"} or status == "412"
 
 
 class SilverPublisher:
-    """Publica arquivos sob `silver/` com PUT condicional. Nunca sobrescreve nem apaga."""
+    """Publica a silver da coleção no RustFS. Cria, mantém ou substitui com `If-Match`.
 
-    def __init__(self, client: Any, bucket: str):
+    Só aceita chaves `silver/<tabela>/group_id=<id>/[data=AAAA-MM-DD/]<arquivo>.parquet`
+    das tabelas conhecidas. Nunca apaga; nunca grava fora desse prefixo.
+    """
+
+    def __init__(self, client: Any, bucket: str, group_id: int = GROUP_ID):
         self._client = client
         self._bucket = bucket
+        tables = "|".join(re.escape(t) for t in CLASS_TABLES)
+        self._pattern = re.compile(
+            rf"^silver/(?P<table>{tables})/group_id={group_id}/"
+            r"(?:data=\d{4}-\d{2}-\d{2}/)?[a-z_]+\.parquet$"
+        )
 
-    @staticmethod
-    def validate_key(key: str) -> None:
-        parts = key.split("/")
-        if not key.startswith(SILVER_PREFIX) or "" in parts or "." in parts or ".." in parts:
-            raise SilverWriteError(f"chave fora de {SILVER_PREFIX!r} ou inválida: {key!r}")
+    def validate_key(self, key: str) -> None:
+        match = self._pattern.match(key)
+        if match is None or not key.endswith(f"/{FILE_NAMES[match['table']]}.parquet"):
+            raise SilverWriteError(f"chave fora da silver da coleção ou inválida: {key!r}")
+        if ("/data=" in key) != (match["table"] == PARTITIONED):
+            raise SilverWriteError(f"partição data= inválida para a tabela: {key!r}")
 
-    def put_if_absent(self, key: str, body: bytes) -> str:
+    def _put(self, key: str, body: bytes, digest: str, **condition: str) -> None:
+        self._client.put_object(
+            Bucket=self._bucket, Key=key, Body=body, Metadata={"sha256": digest}, **condition
+        )
+
+    def put(self, key: str, body: bytes) -> str:
+        """Devolve `created`, `unchanged` ou `replaced`; erra sem sobrescrever."""
         self.validate_key(key)
         digest = hashlib.sha256(body).hexdigest()
         try:
-            self._client.put_object(
-                Bucket=self._bucket,
-                Key=key,
-                Body=body,
-                Metadata={"sha256": digest},
-                IfNoneMatch="*",
-            )
+            self._put(key, body, digest, IfNoneMatch="*")
             return "created"
         except ClientError as exc:
-            code = str(exc.response.get("Error", {}).get("Code", ""))
-            status = str(exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode", ""))
-            if code not in {"PreconditionFailed", "412"} and status != "412":
+            if not _is_precondition_failed(exc):
+                code, status = _error_code(exc)
                 raise SilverWriteError(f"falha ao publicar {key}: {code or status}") from None
         head = self._client.head_object(Bucket=self._bucket, Key=key)
-        if metadata_value(head, "sha256") != digest:
-            raise SilverWriteError(
-                f"{key} já existe no RustFS com conteúdo diferente; nada foi sobrescrito"
-            )
-        return "already_exists"
+        if metadata_value(head, "sha256") == digest:
+            return "unchanged"
+        etag = head.get("ETag")
+        if not etag:
+            raise SilverWriteError(f"{key}: ETag ausente; nada foi sobrescrito")
+        try:
+            self._put(key, body, digest, IfMatch=etag)
+        except ClientError as exc:
+            code, status = _error_code(exc)
+            if _is_precondition_failed(exc):
+                raise SilverWriteError(
+                    f"{key} mudou durante a publicação (If-Match falhou); nada foi sobrescrito"
+                ) from None
+            if code == "NotImplemented" or status == "501":
+                raise SilverWriteError(
+                    f"{key}: o servidor não suporta If-Match; nada foi sobrescrito"
+                ) from None
+            raise SilverWriteError(f"falha ao substituir {key}: {code or status}") from None
+        return "replaced"
 
-    def publish(self, files: dict[str, bytes], build_id: str) -> PublishResult:
+    def publish(self, files: dict[str, bytes]) -> PublishResult:
+        for key in files:  # valida tudo antes de gravar qualquer coisa
+            self.validate_key(key)
         result = PublishResult()
-        manifest = manifest_key(build_id)
-        ordered = [k for k in files if k != manifest] + [manifest]  # manifesto por último
-        for key in ordered:
-            getattr(result, self.put_if_absent(key, files[key])).append(key)
+        for key in sorted(files):
+            getattr(result, self.put(key, files[key])).append(key)
         return result
 
 
@@ -319,8 +386,13 @@ class SilverPublisher:
 @dataclass
 class RebuildReport:
     result: SilverResult
+    files: dict[str, bytes]
     local: LocalWriteResult
     published: PublishResult | None
+
+    def rows(self) -> dict[str, int]:
+        tables = to_class_tables(self.result)
+        return {name: len(tables[name]) for name in CLASS_TABLES}
 
 
 def rebuild_silver(
@@ -333,6 +405,7 @@ def rebuild_silver(
     """Reconstrói toda a silver a partir dos objetos de `raw/`, sem rede às fontes."""
     result = build_silver(objects, layout)
     files = build_files(result, layout.group_id)
-    local = write_local(files, result.build_id, out_dir)
-    published = publisher.publish(files, result.build_id) if publisher else None
-    return RebuildReport(result, local, published)
+    local_files = {**files, MANIFEST_FILE: build_manifest(result, files, layout.group_id)}
+    local = write_local(local_files, result.build_id, out_dir)
+    published = publisher.publish(files) if publisher else None
+    return RebuildReport(result, files, local, published)

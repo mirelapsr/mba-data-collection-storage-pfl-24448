@@ -52,7 +52,7 @@
 | T-19 | Modelos Pydantic da silver | RF-06 | T-12 | ✅ |
 | T-20 | Construtor silver, rejeições e linhagem | RF-06, RNF-11 | T-19, T-11 | ✅ |
 | T-21 | Registro de lacunas | RF-19 | T-20 | ✅ |
-| T-22 | `rebuild-silver`: comando único, atômico e determinístico | RF-07, RNF-04, RNF-05 | T-20, T-21 | ✅ (1ª execução real somente leitura em 2026-12-05; publicação adiada, spec §4.4 item 5) |
+| T-22 | `rebuild-silver`: comando único, atômico e determinístico | RF-07, RNF-04, RNF-05 | T-20, T-21 | ✅ (padrão da turma adotado e publicado em 2026-12-08; gate aprovado) |
 | **Bloco D: `gold/`** | | | | |
 | T-23 | Dimensões e fatos base em esquema estrela (DuckDB) | RF-08 | T-22 | ⬜ |
 | T-24 | Conversão USD→BRL pela PTAX | RF-09 | T-23 | ⬜ |
@@ -228,14 +228,14 @@
 - **Depende de:** T-20. **Status:** 🔄 implementada em 2026-12-05. Tipos de lacuna: `ausencia_coleta`, `produto_sem_preco`, `preco_referencia_nulo`, `sem_publicacao`, `conflito` e `registro_rejeitado`. ✅ concluída; gate aprovado em 2026-12-05.
 
 #### T-22: `rebuild-silver`: comando único, atômico e determinístico
-- **Entregável:** o subcomando `python -m pfl rebuild-silver`, que lê só `raw/` (somente leitura, `--read-remote`), grava num diretório temporário e troca a silver anterior só no fim (ponteiro `CURRENT`). Com `--allow-remote-write`, publica o build sob `silver/` com PUT condicional, manifesto por último.
+- **Entregável:** o subcomando `python -m pfl rebuild-silver`, que lê só `raw/` (somente leitura, `--read-remote`), grava num diretório temporário e troca a silver anterior só no fim (ponteiro `CURRENT`). Com `--allow-remote-write`, publica a silver no **padrão da turma** (decisão de 2026-12-08, plano §4.3) sob `silver/<tabela>/group_id=24448/`: cria com `If-None-Match: *`, mantém o que não mudou e substitui com `If-Match` o que mudou.
 - **Atende:** RF-07 (CA-07.1), RNF-04, RNF-05.
 - **Verificação:** pytest de integração:
   1. Construir, apagar a silver **do ambiente de teste** e reconstruir: as contagens e os hashes das tabelas são iguais.
   2. Com o cliente HTTP bloqueado (qualquer chamada falha o teste), a reconstrução passa, provando que não há rede.
   3. Uma falha simulada no meio da reconstrução mantém a silver anterior intacta.
   4. O tempo é medido e registrado (H19).
-- **Depende de:** T-20, T-21. **Status:** ✅ concluída em 2026-12-05 (`python -m pfl rebuild-silver`), gate aprovado pela aluna. Critérios 1 a 3 cobertos por pytest com moto; o critério 4 (tempo, H19) é medido a cada execução e registrado em docs/prompts.md na primeira execução real sobre o RustFS.
+- **Depende de:** T-20, T-21. **Status:** ✅ concluída em 2026-12-05 (`python -m pfl rebuild-silver`), gate aprovado pela aluna. Critérios 1 a 3 cobertos por pytest com moto; o critério 4 (tempo, H19) é medido a cada execução e registrado em docs/prompts.md na primeira execução real sobre o RustFS. **Alinhamento ao padrão da turma em 2026-12-08:** `to_class_tables` (silver_build.py), novo layout e publicador com `If-Match` (silver_io.py), testes reescritos em tests/test_silver_rebuild.py; publicado no RustFS com H19 = 1,19 s. Gate do alinhamento aprovado pela aluna em 2026-12-08.
 
 ### Bloco D: `gold/`
 

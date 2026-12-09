@@ -1268,3 +1268,99 @@ Pare ao final desta resposta e aguarde minha revisão antes de commitar ou avan�
 **Gate:** aprovado pela aluna em 2026-12-08.
 
 **Commit:** `data(T-22): registra primeira execucao real do rebuild-silver e confirma agendador [RF-07] [RNF-02]`
+
+---
+
+## Etapa 6, T-22 (Passo 2): Silver alinhada ao padrão da turma e publicada no RustFS
+
+**Data:** 2026-12-08
+
+**Prompt recebido:** o prompt registrado literalmente na seção anterior ("Prompt de aprovação (literal)"), **Passo 2**, itens 3 e 4.
+
+**Decisões da aluna nesta etapa (respostas literais às perguntas do agente):**
+- Publicação quando a chave fixa da turma já existe com outro conteúdo: "Substituir com If-Match (Recomendado)".
+- `colecao.responsavel`: "Usar mirela_psr".
+
+**O que mudou:**
+- `src/pfl/silver_build.py`: `SILVER_RULES_VERSION = "2"`; `to_class_tables` projeta as tabelas internas (validadas com Pydantic, sem mudança em `silver_models.py`) no padrão da turma; constantes `CLASS_TABLES` e `COLECAO` (nome, sigla e `publishedOn` 2025-11-14 de docs/fontes.md §1.2).
+- `src/pfl/silver_io.py`: esquemas da turma (ids int32, preços double, `data_hora_cotacao` timestamp[us]), chaves `silver/<tabela>/group_id=24448/<arquivo>.parquet` e `preco_diario` particionado por `data=AAAA-MM-DD`; manifesto só local (`_manifest.json`); publicador create (`If-None-Match: *`) / inalterado (mesmo SHA-256) / substituição (`If-Match` no ETag lido), que recusa chaves fora da silver da coleção e nunca apaga.
+- `src/pfl/cli.py`: a saída do `rebuild-silver` mostra linhas por tabela, partições e criados/inalterados/substituídos.
+- `tests/test_silver_rebuild.py`: reescrito (31 testes): layout e partição, tipos da turma, NULL em `market_price`, quarentena, manifesto local, criação/inalterado/substituição com `If-Match`, falha do `If-Match` (412 e 501) sem sobrescrever, 13 chaves recusadas (inclusive `group_id` de colega e `raw/`), `raw/` intacto e partição antiga intocada quando chega um dia novo.
+- Documentação: spec §4.2 (decisões de 2026-12-08), §4.4 (item 5 adotado; H19 medido), plano §4.3 e E18, tasks (T-22) e README.
+
+**Verificação local:** `uv run pytest` → 191 passaram; `uv run ruff check .` → sem erros; `uv run ruff format --check .` → 36 arquivos formatados.
+
+**Execução real:** `uv run python -m pfl rebuild-silver --read-remote --allow-remote-write`, das 23:07:02 às 23:07:04 UTC.
+
+| Item | Resultado |
+|---|---|
+| Objetos brutos lidos | 16 (`dt=2026-12-05` a `dt=2026-12-08`, 4 por dia) |
+| Build | `2261a0d53a06fa61`, em `.pfl/silver/` (local, ignorado pelo Git) |
+| `produto` | 159 linhas |
+| `preco_diario` | 968 linhas em 4 partições: `data=2026-12-04`, `2026-12-06`, `2026-12-07` e `2026-12-08`, com 242 linhas cada; 1 `market_price` NULL por partição (685215), nenhum zero |
+| `cambio_diario` | 7 Fechamentos (30/11 a 04/12, 07/12 e 08/12) |
+| `cdi_diario` | 6 taxas (30/11 a 04/12 e 07/12), 0,050788 % a.d. |
+| `colecao` / `quarentena` | 1 linha / 0 linhas |
+| `lacunas` | 15: `ausencia_coleta` 2 (products e prices de **2026-12-05**), `preco_referencia_nulo` 4, `produto_sem_preco` 4 (688345), `sem_publicacao` 5 (PTAX e CDI no fim de semana; CDI de 08/12 ainda não publicado) |
+| `datas_referencia` | 8 objetos TCGCSV, todos selecionados e nenhum incerto: `dt=05/12` → 04/12; `dt=06/12` (coleta 02:02 UTC de 07/12) → 06/12; `dt=07/12` → 07/12; `dt=08/12` → 08/12 |
+| RustFS | **11 criados**, 0 inalterados, 0 substituídos |
+| **Tempo (H19)** | **1,19 s** (medido pelo comando; 1,68 s no relógio do processo, com o início do `uv`) |
+| Reexecução | mesmo build, `already_exists` local; RustFS 0 criados, **11 inalterados**, 0 substituídos (1,07 s) |
+| Esquemas | as 6 tabelas comuns têm nomes e tipos de coluna **idênticos** aos da silver de outra coleção da turma (leitura somente leitura) |
+
+**`raw/` intacto:** fotos somente leitura do bucket antes e depois (chave, ETag, LastModified, tamanho): `raw/` com 825 objetos idênticos; `silver/` das outras coleções com 229 objetos idênticos; as únicas chaves novas são as 11 da PFL sob `silver/<tabela>/group_id=24448/`. Nenhum objeto foi alterado ou removido.
+
+**Pontos para a revisão:**
+- A data de referência 2026-12-05 continua sem partição em `preco_diario` (lacuna real, registrada como `ausencia_coleta`, sem preenchimento).
+- `lacunas` e `datas_referencia` são tabelas a mais em relação ao padrão da turma, no mesmo layout.
+- O `If-Match` do RustFS real ainda não foi exercitado (nesta publicação todas as chaves eram novas). A primeira substituição real deve acontecer depois da próxima coleta diária (09/12); se o servidor não suportar `If-Match`, a publicação para sem sobrescrever e com mensagem explícita.
+
+**Status em `specs/tasks.md`:** T-22 ✅ mantida, com o alinhamento anotado e o gate aprovado.
+
+**Gate:** aprovado pela aluna em 2026-12-08, com os três pontos da revisão: manter a proteção de `If-Match` (para sem sobrescrever e com mensagem explícita) até a validação real depois da coleta de 09/12; manter 2026-12-05 sem partição de preço, como lacuna real não preenchida; manter `lacunas` e `datas_referencia` publicadas sob `group_id=24448` para auditoria, além das 6 tabelas do padrão da turma.
+
+**Prompt de aprovação (literal):**
+
+```text
+[C] Personagem
+Você é um engenheiro de dados sênior atuando em Spec-Driven Development (SDD) no repositório individual do aluno na disciplina Data Collection and Storage (MBA em Engenharia de Dados — Mackenzie, Professor Afonso). Estamos na Etapa 6 (implementação acelerada em blocos coesos e auditáveis) para a coleção ME02: Phantasmal Flames (groupId = 24448, sigla PFL). Não execute comandos destrutivos nem exponha segredos.
+
+[R] Pedido
+Leia AGENTS.md, docs/01_objetivos_negocio.md, docs/fontes.md, specs/spec.md, specs/plan.md, specs/tasks.md e docs/prompts.md (considerando os commits 37228e3 e 3db23d8 concluídos), e execute em dois blocos integrados:
+
+**Bloco 1 — Aprovação e commit do Passo 2 (Silver alinhada ao padrão da turma e publicada):**
+1. Aprovo os três pontos da revisão da Silver:
+   - Manter a proteção de If-Match na publicação (parando sem sobrescrever com mensagem explícita se houver rejeição) para validação real após a coleta de 09/12;
+   - Manter 2026-12-05 sem partição de preço como lacuna real não preenchida;
+   - Manter lacunas e datas_referencia publicadas sob group_id=24448 para auditoria, preservando as 6 tabelas do padrão da turma.
+2. Atualize o gate de aprovação no registro "Etapa 6, T-22 (Passo 2)" em docs/prompts.md (incluindo este prompt literal).
+3. Rode uv run pytest, uv run ruff check . e uv run ruff format --check ., verifique que .env e .pfl/ não entram no stage nem no commit, e faça o git commit (SEM git push) com a mensagem:
+   feat(T-22): alinha silver ao padrao da turma e publica no RustFS [RF-06] [RF-07] [RF-19]
+
+**Bloco 2 — Fechamento dos ADR-008 e ADR-009 e base da camada Gold:**
+4. Inspecione os dados reais da PFL (group_id=24448) em D0 = 2026-12-04 (a partir dos dados já coletados) e redija os arquivos formais docs/adr/ADR-008-... e docs/adr/ADR-009-...:
+   - ADR-008 (carteira selado): registre que o booster box (654137) excede os R$ 1.000,00 iniciais em D0 e aplique o fallback previsto no material escolhendo o produto selado elegível de maior valor dentro do orçamento em D0 (comprando unidades inteiras e enviando eventual sobra ao caixa/CDI);
+   - ADR-009 (carteira propria): registre uma regra determinística e auditável de R$ 1.000,00 em D0 baseada nas CARTAS PRIORIDADE da coleção PFL (Mega Charizard X ex 125/094, Mega Charizard X ex 130/094, Mega Charizard X ex 109/094, Toxtricity 103/094, Nymble 096/094 e Zacian 100/094), mapeando cada carta pelos dados reais da PFL em D0 (excluindo Code Card e exigindo market_price válido em D0), dividindo o capital inicial igualmente entre as cartas elegíveis da lista (com desempate determinístico por productId + subTypeName se houver múltiplas variações/acabamentos), comprando apenas unidades inteiras em D0, sem rebalanceamento futuro, com sobra em caixa rendendo CDI nos dias úteis e liquidação/taxa conforme as regras da turma.
+5. Atualize specs/spec.md, specs/plan.md e specs/tasks.md (marcando T-29 e T-33 como concluídas após os ADRs), implemente a base inicial da camada Gold e das métricas/carteiras com testes unitários em pytest (sem rede e sem escrita remota), rode uv run pytest, uv run ruff check . e uv run ruff format --check ., registre em docs/prompts.md e PARE ao final aguardando minha revisão antes de commitar o Bloco 2 ou fazer push.
+
+[E] Exemplos
+- Commit do Bloco 1 concluído com segurança, sem .env, sem .pfl/ e sem git push.
+- ADR-008 e ADR-009 commitados antes do cálculo automatizado das carteiras, com base da Gold testada por pytest e ruff limpo.
+
+[A] Ajustes
+- Nunca leia, abra ou exiba valores de .env ou credenciais/segredos em código, logs, testes, docs, prompts ou respostas.
+- Nunca apague ou sobrescreva objetos em raw/ e não execute git push.
+- Pare ao final e aguarde minha revisão antes de commitar o Bloco 2 ou avançar.
+
+[T] Tipo de saída
+Responda em português com:
+1. Resumo do commit do Bloco 1 da Silver (hash, arquivos e verificações).
+2. Resumo do ADR-008 e ADR-009 (ativo/regra escolhida em D0 = 2026-12-04 com as cartas prioridade).
+3. Resumo da base da camada Gold implementada e status das tarefas em specs/tasks.md.
+4. Resultado de uv run pytest, uv run ruff check . e uv run ruff format --check ., estado do git status e bloco para docs/prompts.md.
+
+[E] Extras
+Pare ao final desta resposta e aguarde minha revisão antes de commitar o Bloco 2 ou avançar.
+```
+
+**Commit:** `feat(T-22): alinha silver ao padrao da turma e publica no RustFS [RF-06] [RF-07] [RF-19]`

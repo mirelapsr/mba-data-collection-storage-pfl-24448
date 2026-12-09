@@ -14,6 +14,12 @@ Tabelas:
 - `datas_referencia`: auditoria de cada objeto TCGCSV (data da coleta, data de negócio,
   regra usada e se o objeto foi selecionado).
 
+Saída no padrão da turma (decisão da aluna, 2026-12-08): `to_class_tables` projeta as
+tabelas internas acima nas tabelas observadas na `silver/` das outras coleções:
+`produto`, `preco_diario` (uma partição por `data=`), `cambio_diario` (só Fechamento),
+`cdi_diario`, `colecao` e `quarentena` (rejeições). `lacunas` e `datas_referencia` seguem
+publicadas como tabelas extras da PFL.
+
 Data de referência do TCGCSV (decisão P23): o TCGCSV atualiza perto de 20:00 UTC
 (docs/fontes.md §1.5). Uma coleta antes de 20:00 UTC contém o build do dia UTC anterior;
 a partir de 20:00 UTC, o build do próprio dia. Entre 20:00 e 21:00 UTC o resultado é
@@ -38,7 +44,7 @@ from pfl.silver_models import CdiRate, PtaxQuote, TcgPrice, TcgProduct
 
 # Muda sempre que uma regra de transformação mudar: entra no identificador do build,
 # para que regras novas nunca reutilizem (nem tentem sobrescrever) um build antigo.
-SILVER_RULES_VERSION = "1"
+SILVER_RULES_VERSION = "2"  # 2 = padrão da turma (2026-12-08)
 
 TCGCSV_UPDATE_UTC = time(20, 0)
 TCGCSV_UNCERTAIN_UNTIL_UTC = time(21, 0)
@@ -47,6 +53,37 @@ REFERENCE_RULE_NO_METADATA = "sem_metadado_usa_dt"
 PTAX_CLOSING = "Fechamento"
 
 TABLES = ("produtos", "precos", "ptax", "cdi", "rejeicoes", "lacunas", "datas_referencia")
+
+# Tabelas publicadas, no padrão observado na silver/ da turma (spec §4.2, 2026-12-08).
+CLASS_TABLES = (
+    "produto",
+    "preco_diario",
+    "cambio_diario",
+    "cdi_diario",
+    "colecao",
+    "quarentena",
+    "lacunas",
+    "datas_referencia",
+)
+
+# Linha da tabela `colecao`. Nome, sigla e lançamento: resposta real de
+# /tcgplayer/3/groups (docs/fontes.md §1.2, `publishedOn` 2025-11-14). Responsável:
+# decisão da aluna em 2026-12-08.
+COLECAO = {
+    "group_id": 24448,
+    "nome": "ME02: Phantasmal Flames",
+    "sigla": "PFL",
+    "data_lancamento": date(2025, 11, 14),
+    "responsavel": "mirela_psr",
+}
+
+# Nome da tabela da turma para cada conjunto bruto (coluna `tabela` da quarentena).
+_QUARANTINE_TABLE = {
+    "products": "produto",
+    "prices": "preco_diario",
+    "ptax": "cambio_diario",
+    "cdi": "cdi_diario",
+}
 
 
 @dataclass(frozen=True)
@@ -493,3 +530,93 @@ def _sort(t: dict[str, list[dict[str, Any]]]) -> None:
     t["rejeicoes"].sort(key=lambda r: (r["raw_key"], -1 if r["indice"] is None else r["indice"]))
     t["lacunas"].sort(key=k("fonte", "data", "tipo", "product_id", "detalhe", "raw_key"))
     t["datas_referencia"].sort(key=lambda r: r["raw_key"])
+
+
+def _float(value: Decimal | None) -> float | None:
+    return None if value is None else float(value)
+
+
+def to_class_tables(result: SilverResult) -> dict[str, list[dict[str, Any]]]:
+    """Projeta as tabelas internas no padrão da silver da turma (sem perder NULL).
+
+    - `produto`: uma linha por produto, com os atributos da data de referência mais
+      recente; `tipo_produto` é `carta` quando há raridade (inclui Code Card, que segue
+      identificável por `raridade == "Code Card"`) e `selado` quando não há.
+    - `preco_diario`: `data` = data de referência (data de negócio do build, P23);
+      `acabamento` = `subTypeName`; preços em USD; `market_price` nulo continua nulo.
+    - `cambio_diario`: só o boletim de Fechamento (decisão L17), uma linha por data.
+    - `cdi_diario`: taxa em % ao dia (L18).
+    - `quarentena`: as rejeições, com o registro original em `conteudo`.
+    """
+    t = result.tables
+    latest: dict[int, dict[str, Any]] = {}
+    for r in t["produtos"]:  # já ordenado por (data_referencia, product_id)
+        latest[r["product_id"]] = r
+    produto = [
+        {
+            "product_id": r["product_id"],
+            "group_id": r["group_id"],
+            "nome": r["nome"],
+            "tipo_produto": "carta" if r["raridade"] else "selado",
+            "raridade": r["raridade"],
+            "numero": r["numero"],
+            "image_url": r["image_url"],
+            "url": r["url"],
+        }
+        for _, r in sorted(latest.items())
+    ]
+    preco = [
+        {
+            "data": r["data_referencia"],
+            "product_id": r["product_id"],
+            "group_id": COLECAO["group_id"],
+            "acabamento": r["sub_type_name"],
+            "market_price": _float(r["market_price"]),
+            "low_price": _float(r["low_price"]),
+            "mid_price": _float(r["mid_price"]),
+            "high_price": _float(r["high_price"]),
+            "moeda": "USD",
+            "fonte": "tcgplayer",
+            "chave_raw": r["raw_key"],
+        }
+        for r in t["precos"]
+    ]
+    cambio = [
+        {
+            "data": r["data_referencia"],
+            "cotacao_compra": _float(r["cotacao_compra"]),
+            "cotacao_venda": _float(r["cotacao_venda"]),
+            "data_hora_cotacao": datetime.fromisoformat(r["data_hora_cotacao"]),
+            "boletim": r["tipo_boletim"],
+            "chave_raw": r["raw_key"],
+        }
+        for r in t["ptax"]
+        if r["tipo_boletim"] == PTAX_CLOSING
+    ]
+    cdi = [
+        {
+            "data": r["data_referencia"],
+            "taxa_dia": _float(r["taxa_dia_pct"]),
+            "chave_raw": r["raw_key"],
+        }
+        for r in t["cdi"]
+    ]
+    quarentena = [
+        {
+            "tabela": _QUARANTINE_TABLE.get(r["dataset"] or "", "desconhecida"),
+            "motivo": r["motivo"],
+            "chave_raw": r["raw_key"],
+            "conteudo": r["registro"],
+        }
+        for r in t["rejeicoes"]
+    ]
+    return {
+        "produto": produto,
+        "preco_diario": preco,
+        "cambio_diario": cambio,
+        "cdi_diario": cdi,
+        "colecao": [dict(COLECAO)],
+        "quarentena": quarentena,
+        "lacunas": list(t["lacunas"]),
+        "datas_referencia": list(t["datas_referencia"]),
+    }
