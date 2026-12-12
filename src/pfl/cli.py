@@ -39,6 +39,7 @@ from pfl.config import ConfigError, Settings, load_settings
 from pfl.gold import GoldError, current_silver_dir, load_silver
 from pfl.gold_io import DEFAULT_GOLD_DIR, build_gold
 from pfl.gold_io import write_local as write_gold_local
+from pfl.gold_turma import CONTRACT_KEY, DEFAULT_EXPORT_DIR, ContratoError, exportar
 from pfl.http import HttpClient, UrllibHttpClient
 from pfl.raw_layout import RawLayout, RunManifest, Source, TargetOutcome, collection_date
 from pfl.raw_writer import RawWriter
@@ -126,6 +127,13 @@ def build_parser() -> argparse.ArgumentParser:
     gold.add_argument("--repo-root", type=Path, default=Path("."), help="onde ficam os ADRs")
     gold.add_argument("--d0", type=_parse_date, help="D0 (padrão: 1ª data com preços, P07)")
     gold.add_argument("--dn", type=_parse_date, help="DN (padrão: última data com preços)")
+
+    turma = sub.add_parser(
+        "export-gold-turma",
+        help="gera e valida localmente o contrato gold_turma/carteira (não publica)",
+    )
+    turma.add_argument("--gold-dir", type=Path, default=DEFAULT_GOLD_DIR)
+    turma.add_argument("--out-dir", type=Path, default=DEFAULT_EXPORT_DIR)
     return parser
 
 
@@ -337,6 +345,22 @@ def run_build_gold(args: argparse.Namespace, settings: Settings, *, out: TextIO)
     return EXIT_OK
 
 
+def run_export_gold_turma(args: argparse.Namespace, *, out: TextIO) -> int:
+    try:
+        exp = exportar(args.gold_dir, args.out_dir)
+    except ContratoError as exc:
+        print(f"erro: {exc}", file=out)
+        return EXIT_FAILURE
+    print(f"contrato válido: {exp.linhas} linhas, D0={exp.d0}, DN={exp.dn}", file=out)
+    print(f"  oficial (taxa_venda 0.15): {exp.oficial}", file=out)
+    print(f"  sensibilidade (taxa_venda 0.0, só local): {exp.sensibilidade}", file=out)
+    print(
+        f"  RustFS: não publicado; a chave {CONTRACT_KEY} exige gate e autorização explícita",
+        file=out,
+    )
+    return EXIT_OK
+
+
 def run_schedule_command(
     out: TextIO,
     *,
@@ -376,6 +400,8 @@ def main(
     args = build_parser().parse_args(argv)
     if args.command == "schedule-command":
         return run_schedule_command(out)
+    if args.command == "export-gold-turma":
+        return run_export_gold_turma(args, out=out)  # só local: não precisa de configuração
     if args.command == "daily":
         collect_args = argparse.Namespace(
             date=None,
