@@ -227,10 +227,11 @@ Apagar a `silver/` para testar é permitido. Apagar `raw/` nunca é (AGENTS.md �
 |---|---|---|
 | 1 | "Quais cartas da minha coleção mais valorizaram e quais mais desvalorizaram desde o início da coleta?" | Variação % em BRL entre D0 e DN por carta/acabamento, decomposta em carta, câmbio e cruzado (RF-10). Filtro `market_price > US$ 1` em D0 |
 | 2 | "Na minha coleção, o produto selado guardou valor melhor que as cartas avulsas?" | Índice base 100 em D0: **média** do preço dos selados × **soma** dos preços das cartas de raridade Double Rare em diante (Double Rare, Ultra Rare, Illustration Rare, Special Illustration Rare e Mega Hyper Rare, conforme as raridades observadas em docs/fontes.md §1.4) |
-| 3 | "Qual coleção da turma valorizou mais no período?" | Valor total de cada coleção em BRL (soma de `market_price_brl` de 1 exemplar de cada carta) em índice base 100 por coleção, com a PTAX em base 100 no mesmo gráfico |
+| 3 | "Qual coleção valorizou mais no período?" | Valor total de cada coleção em BRL (soma de `market_price_brl` de 1 exemplar de cada carta) em índice base 100 por coleção, com a PTAX em base 100 no mesmo gráfico |
 | 4 | "Onde está concentrado o valor de cada coleção?" | Participação % de cada raridade no valor total em DN e quantidade de cartas necessárias para somar 80% do valor total |
-| 5 | "Quais cartas da turma deram mais retorno para o risco assumido?" | Retorno acumulado × volatilidade (desvio-padrão dos retornos diários) das cartas com `market_price > US$ 5` |
+| 5 | "Quais cartas deram mais retorno para o risco assumido?" | Retorno acumulado × volatilidade (desvio-padrão dos retornos diários) das cartas com `market_price > US$ 5` |
 
+- Os enunciados das perguntas 3 e 5 foram redefinidos pela aluna em 2026-12-12 (antes: "Qual coleção da turma valorizou mais no período?" e "Quais cartas da turma deram mais retorno para o risco assumido?"). Só o texto mudou: as métricas e o escopo seguem os da tabela.
 - As perguntas 3, 4 e 5 envolvem as coleções da turma e leem os dados dos colegas em modo somente leitura (§4.4, item 3).
 - Biblioteca do dashboard: Streamlit (plano, E09).
 
