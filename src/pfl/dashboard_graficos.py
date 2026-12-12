@@ -27,7 +27,7 @@ from typing import Any
 import altair as alt
 
 from pfl import SET_CODE
-from pfl.dashboard_data import formatar_moeda
+from pfl.dashboard_data import _pct_sinalizado, formatar_moeda
 
 BASE_100 = 100.0
 CAPITAL_INICIAL = 1000.0
@@ -282,7 +282,7 @@ def grafico_carteiras(rows: Sequence[dict[str, Any]]) -> Grafico:
 
 
 def _fmt_variacao(v: float) -> str:
-    return f"{v - BASE_100:+.2f}%".replace(".", ",")
+    return _pct_sinalizado(v - BASE_100)
 
 
 def resumo_indice_base100(rows: Sequence[dict[str, Any]]) -> str:

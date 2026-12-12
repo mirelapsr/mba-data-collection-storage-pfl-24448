@@ -626,3 +626,20 @@ def test_cache_do_painel_muda_com_a_versao_da_classe(tmp_path):
     at = _rodar_app_e_recarregar_dados(REPO / "src" / "pfl" / "dashboard_app.py", gold)
     assert not at.exception
     assert any(m.value.startswith("**Como ler as carteiras**") for m in at.tabs[5].markdown)
+
+
+def test_percentual_que_arredonda_para_zero_nao_mostra_menos_zero():
+    from pfl.dashboard_data import formatar_pct_sem_sinal
+    from pfl.dashboard_graficos import resumo_indice_base100
+
+    assert formatar_pct(D("-0.00001")) == "0,00%" and formatar_pct(D("0.00004")) == "0,00%"
+    assert formatar_pct(D("-0.0151")) == "-1,51%"
+    assert formatar_pct_sem_sinal(0.0) == "0,00%" and formatar_pct_sem_sinal(0.0298) == "2,98%"
+    assert formatar_pct_sem_sinal(None) == "—"
+    rows = [
+        {"data": SEX, "indice_selados": 100.0, "indice_cartas": 100.0},
+        {"data": SEG, "indice_selados": 99.9999, "indice_cartas": 99.9},
+    ]
+    texto = resumo_indice_base100(rows)
+    assert "Selados: 100,00 (0,00% desde D0)" in texto and "-0,00%" not in texto
+    assert "Cartas avulsas (Double Rare+): 99,90 (-0,10% desde D0)" in texto

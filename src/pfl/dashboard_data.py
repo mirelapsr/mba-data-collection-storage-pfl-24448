@@ -85,7 +85,22 @@ def formatar_moeda(valor: Decimal | float | None, moeda: str) -> str:
 def formatar_pct(valor: Decimal | float | None) -> str:
     if valor is None:
         return "—"
-    return f"{float(valor) * 100:+.2f}%".replace(".", ",")
+    return _pct_sinalizado(float(valor) * 100)
+
+
+def formatar_pct_sem_sinal(valor: Decimal | float | None) -> str:
+    """Magnitude em %, sem sinal (volatilidade, participação): `2,98%`; ausente vira "—"."""
+    if valor is None:
+        return "—"
+    return f"{abs(float(valor)) * 100:.2f}%".replace(".", ",")
+
+
+def _pct_sinalizado(pontos: float) -> str:
+    """`+1,23%`/`-1,23%`; o que arredonda para zero vira `0,00%` (sem `-0,00%`)."""
+    arredondado = round(pontos, 2)
+    if arredondado == 0:
+        return "0,00%"
+    return f"{arredondado:+.2f}%".replace(".", ",")
 
 
 def _desvio_padrao(xs: list[float]) -> float | None:
@@ -476,7 +491,7 @@ def cartao_carta(r: dict[str, Any], moeda: str) -> Cartao:
     else:
         variacao = f"Retorno acumulado: {_pct_colorido(r.get('retorno_acumulado'))}"
         vol = r.get("volatilidade")
-        precos = "Volatilidade diária: " + ("—" if vol is None else formatar_pct(vol)[1:])
+        precos = "Volatilidade diária: " + formatar_pct_sem_sinal(vol)
     return Cartao(
         titulo=f"**{escapar_markdown(nome)}**",
         detalhes=escapar_markdown(" · ".join(str(p) for p in partes if p)),

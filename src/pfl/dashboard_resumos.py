@@ -19,7 +19,12 @@ from decimal import Decimal
 from typing import Any
 
 from pfl import SET_CODE
-from pfl.dashboard_data import escapar_markdown, formatar_moeda, formatar_pct
+from pfl.dashboard_data import (
+    escapar_markdown,
+    formatar_moeda,
+    formatar_pct,
+    formatar_pct_sem_sinal,
+)
 from pfl.dashboard_graficos import (
     SERIES_CARTEIRAS,
     SERIES_P3,
@@ -138,7 +143,7 @@ def resumo_pergunta4(q4: dict[str, Any], moeda: str) -> str:
         "- **Leitura em DN:**",
         f"    - Valor das cartas: {_moeda(q4.get('total'), moeda)} ({n} cartas com preço)",
         f"    - Raridade com mais valor: {escapar_markdown(maior.get('raridade') or SEM_DADO)}, "
-        f"{formatar_pct(maior['participacao'])[1:]} do total",
+        f"{formatar_pct_sem_sinal(maior['participacao'])} do total",
         f"    - {q4.get('cartas_para_80pct')} de {n} cartas somam 80% do valor",
     ]
     return "\n".join(linhas)
@@ -168,7 +173,7 @@ def resumo_pergunta5(q5: dict[str, Any], moeda: str) -> str:
     if com_retorno:
         r = max(com_retorno, key=lambda c: c["retorno_acumulado"])
         vol = r.get("volatilidade")
-        vol_txt = SEM_DADO if vol is None else formatar_pct(vol)[1:]
+        vol_txt = SEM_DADO if vol is None else formatar_pct_sem_sinal(vol)
         linhas.append(
             f"    - Maior retorno: {_carta(r)}, {formatar_pct(r['retorno_acumulado'])} "
             f"(volatilidade {vol_txt})"
