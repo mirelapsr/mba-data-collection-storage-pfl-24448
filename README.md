@@ -53,7 +53,7 @@ uv run python -m pfl schedule-command             # imprime, sem executar, o reg
 ### Reconstrução da `silver/` (T-19 a T-22)
 ```bash
 uv run python -m pfl rebuild-silver --read-remote          # lê raw/ (só leitura) e grava em .pfl/silver/
-uv run python -m pfl rebuild-silver --allow-remote-write   # também publica em silver/ no RustFS
+uv run python -m pfl rebuild-silver --read-remote --allow-remote-write   # também publica em silver/ no RustFS
 ```
 - Lê só `raw/`, sem rede às fontes; nunca grava, copia ou apaga em `raw/`.
 - Padrão da turma, sob `silver/<tabela>/group_id=24448/`: `produto`, `preco_diario` (particionado por `data=AAAA-MM-DD`, a data de referência do build TCGCSV), `cambio_diario` (PTAX de Fechamento), `cdi_diario`, `colecao` e `quarentena`. Auditoria da PFL no mesmo layout: `lacunas` e `datas_referencia`.
@@ -67,6 +67,7 @@ uv run python -m pfl build-gold        # lê .pfl/silver/CURRENT e grava .pfl/go
 ```
 - Sem rede e sem escrita no RustFS. D0 e DN vêm dos dados (`--d0`/`--dn` para testes).
 - Tabelas: `dim_produto`, `dim_data`, `fato_mercado_diario`, `fato_preco_diario` (USD e BRL pela PTAX de venda, com o Fechamento anterior em dia sem boletim), `fato_efeitos`, `dim_carteira`, `fato_alocacao`, `fato_carteira_diaria` (cenários `SALE_FEE_RATE` e 0,0) e `carteira_turma` (prévia do contrato RF-18).
+- Decisões de arquitetura: [docs/adr/](docs/adr/) (ADR-001 a ADR-007 vêm do plano, §3).
 - Regras das carteiras: [ADR-008](docs/adr/ADR-008-fallback-carteira-selado.md) (`selado`), [ADR-009](docs/adr/ADR-009-carteira-propria.md) (`propria`) e [ADR-010](docs/adr/ADR-010-carteira-cesta-raras.md) (`cesta_raras`).
 
 ### Contrato da turma e dashboard
@@ -78,4 +79,21 @@ uv run streamlit run src/pfl/dashboard_app.py     # dashboard local (lê .pfl/go
 - `export-gold-turma` lê `.pfl/gold` com DuckDB e valida o contrato RF-18 (6 colunas, `retorno_acumulado = valor_brl/1000 − 1`, 5 carteiras). Grava o oficial (`taxa_venda` 0,15) em `.pfl/export/gold_turma/carteira/group_id=24448/carteira.parquet`, na mesma chave que será publicada, e a sensibilidade 0,0 em `.pfl/export/gold_local/…`, que nunca vai para a turma.
 - O dashboard lê a gold com DuckDB (`pfl.dashboard_data`), tem moeda BRL/USD, imagem e link do TCGplayer, as 5 perguntas e a sensibilidade da taxa nas carteiras.
 
-> Comandos de coleta, reconstrução (`silver`/`gold`), testes (`pytest`) e dashboard serão atualizados à medida que cada etapa do projeto for implementada e validada.
+### Reprodução do zero (T-40)
+Num clone limpo, com um `.env` local preenchido a partir do `.env.example`:
+```bash
+uv sync --frozen
+uv run pytest
+uv run python -m pfl rebuild-silver --read-remote   # silver a partir de raw/ (só leitura)
+uv run python -m pfl build-gold
+uv run python -m pfl export-gold-turma
+uv run streamlit run src/pfl/dashboard_app.py
+```
+Verificado em 2026-12-12 num clone do commit `0943fe5`: 279 testes passaram; a silver saiu com o mesmo build `083a7d0d31eb6fca` e as mesmas contagens; a gold tem D0 04/12 e DN 11/12; o `carteira.parquet` exportado é idêntico, byte a byte, ao publicado (sha256 `12dd46e2cb59…`). Sem `.env`, os comandos param com código 2 e listam só os nomes das variáveis que faltam.
+
+## Período coberto e lacunas da entrega
+- **Preços:** de 04/12 a 11/12/2026 (D0 = 04/12, DN = 11/12). O TCGCSV publica às 20h UTC, então a coleta feita antes desse horário traz o preço do dia anterior (a coleta de 12/12, às 00:19, é o preço de 11/12). O preço de 12/12 não foi coletado.
+- **Lacunas da série** (registradas em `silver/lacunas`, nunca preenchidas): sem preço em 05/12 (máquina desligada, `ausencia_coleta`); PTAX de 05 e 06/12 igual à do dia útil anterior (ADR-007); CDI de 11/12 ainda não publicado (`cdi_pendente`).
+- **Gold no RustFS:** a gold completa é só local (`.pfl/gold/`); apenas a `gold_turma/carteira/` foi publicada (ADR-003).
+- **Visões entre coleções (T-37):** não implementadas; as perguntas 3 a 5 usam só a PFL.
+- **Etapa 7 (T-41):** ADR-001 a ADR-010 escritos; a análise ATAM e a matriz final RF/RNF → tarefa → teste não foram feitas. A matriz RF × objetivos × personas está na spec (§3), e as tarefas listam os requisitos que atendem ([specs/tasks.md](specs/tasks.md)).

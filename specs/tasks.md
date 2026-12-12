@@ -70,12 +70,12 @@
 | T-34 | Base do dashboard: moeda BRL/USD, período e lacunas | RF-12, RF-14, RNF-08, RNF-09 | T-24, T-21 | 🔄 implementada em 2026-12-12 (Streamlit no `pyproject.toml`); gate manual pendente: checklist por visão e tempo de abertura (H20) |
 | T-35 | Imagem e link do TCGplayer | RF-13 | T-34 | 🔄 galeria com foto, fallback e link em 2026-12-12; gate manual pendente: 3 produtos reais |
 | T-36 | As 5 perguntas | RF-12, RF-11 | T-34, T-26, T-27 | 🔄 5 visões com blocos "Como ler" em 2026-12-12 (enunciados 3 e 5 redefinidos pela aluna); perguntas 3 a 5 só com a PFL até a T-37 |
-| T-37 | Visões entre coleções (Silvers dos colegas) | RF-12, R7 | T-34 | ⚠️ verificar onde ler os dados dos colegas |
+| T-37 | Visões entre coleções (Silvers dos colegas) | RF-12, R7 | T-34 | ❌ não implementada até a entrega (LACUNA registrada no README) |
 | **Bloco G: turma, auditorias e entrega** | | | | |
 | T-38 | Publicador `gold_turma/carteira/` 🔐 | RF-18 | T-27 a T-29 | ✅ `publish-gold-turma` publicado no RustFS em 2026-12-12 (40 linhas, D0 04/12, DN 11/12), autorizado pela aluna |
 | T-39 | Auditoria de segredos | RNF-06, RNF-07 | T-08 | ✅ (recorrente; reexecutar no commit final) |
-| T-40 | Auditoria de reprodutibilidade (clone limpo e README) | RNF-04, RNF-14 | T-22, T-34 | ⬜ |
-| T-41 | Etapa 7: ATAM, ADRs e matriz de rastreabilidade | RNF-16, OBJ-07 | T-38 a T-40 | ⬜ |
+| T-40 | Auditoria de reprodutibilidade (clone limpo e README) | RNF-04, RNF-14 | T-22, T-34 | ✅ clone limpo em 2026-12-12 |
+| T-41 | Etapa 7: ATAM, ADRs e matriz de rastreabilidade | RNF-16, OBJ-07 | T-38 a T-40 | 🔄 ADR-001 a 010 ✅; ATAM e matriz final: LACUNA |
 | T-42 | Entrega final (repositório público e formulário) 🔐 | RNF-15, OBJ-08 | T-41 | ⬜ (até 12/12, 23h59) |
 
 ---
@@ -359,7 +359,7 @@
 - **Atende:** RF-12; R7; RT-12.
 - **Verificação:** pytest: com a fonte dos colegas ausente ou fora do padrão, a visão mostra um aviso e o app não quebra; nenhum caminho de código grava fora da área da aluna.
 - **Pendências:** as perguntas 3, 4 e 5 comparam coleções [D] L1; onde ler os dados dos colegas (áreas no bucket `tcg` ou `gold_turma/`) é verificado no início da tarefa, em modo somente leitura.
-- **Depende de:** T-34. **Status:** ⚠️.
+- **Depende de:** T-34. **Status:** ❌ não implementada até a entrega (LACUNA; as perguntas 3 a 5 usam só a PFL).
 
 ### Bloco G: turma, auditorias e entrega
 
@@ -368,7 +368,8 @@
 - **Atende:** RF-18 (CA-18.1); OBJ-06.
 - **Verificação:** pytest: uma saída fora do contrato é recusada antes de gravar; com moto, nenhuma chave fora da área da aluna é escrita ou apagada. Depois disso, publicação real autorizada.
 - **Contrato [D] L2:** `gold_turma/carteira/group_id=24448/carteira.parquet` com `data`, `group_id`, `carteira`, `valor_brl`, `retorno_acumulado` e `taxa_venda` (spec RF-18).
-- **Depende de:** T-27 a T-29. **Status:** ⬜.
+- **Resultado:** implementado como `publish-gold-turma` (nome final do subcomando); publicado em 2026-12-12 (created, sha256 `12dd46e2cb59…`).
+- **Depende de:** T-27 a T-29. **Status:** ✅.
 
 #### T-39: Auditoria de segredos (recorrente)
 - **Entregável:** um checklist executado antes de cada commit de código e uma auditoria final.
@@ -385,7 +386,8 @@
 - **Entregável:** o README com os comandos de coleta, reconstrução, gold, simulação, testes e dashboard, validado num clone limpo.
 - **Atende:** RNF-04, RNF-14; OBJ-05.
 - **Verificação:** num clone limpo, com um `.env` local preenchido pela aluna, os comandos do README rodam na ordem; `uv run pytest` passa por completo; o `rebuild-silver` reproduz as contagens.
-- **Depende de:** T-22, T-34. **Status:** ⬜.
+- **Resultado em 2026-12-12:** clone do commit `0943fe5` em pasta temporária; `uv sync --frozen`; 279 testes, `ruff check` e `ruff format --check` ok; sem `.env`, os comandos param com código 2 listando só nomes; com o `.env` da aluna (lido pelo programa, sem ser aberto), `rebuild-silver --read-remote` reproduziu o build `083a7d0d31eb6fca` e as contagens, o `build-gold` deu D0 04/12 e DN 11/12 com os mesmos valores das carteiras, e o `carteira.parquet` exportado é idêntico ao publicado. README ganhou a seção de reprodução e a de lacunas.
+- **Depende de:** T-22, T-34. **Status:** ✅.
 
 #### T-41: Etapa 7: ATAM, ADRs e matriz de rastreabilidade
 - **Entregável:**
@@ -394,7 +396,8 @@
   - a matriz final RF/RNF → T-xx → teste.
 - **Atende:** RNF-16; OBJ-07.
 - **Verificação:** todo RF e RNF aparece na matriz ligado a pelo menos uma tarefa e um teste ou checklist; todo ADR previsto no plano existe ou tem justificativa de dispensa.
-- **Depende de:** T-38 a T-40. **Status:** ⬜.
+- **Resultado em 2026-12-12:** ADR-001 a ADR-007 escritos a partir do plano §3 (E04 a E07, E09, E10, E13, E18, E20), com o estado de cada decisão na entrega, inclusive o desvio da gold só local (ADR-003). **LACUNA:** análise ATAM e matriz final RF/RNF → T-xx → teste não feitas; existem a matriz RF × OBJ × personas (spec §3) e os requisitos por tarefa (tabela acima).
+- **Depende de:** T-38 a T-40. **Status:** 🔄 parcial.
 
 #### T-42: Entrega final 🔐
 - **Entregável:** repositório público com os gates aprovados, as lacunas documentadas, o histórico em `docs/prompts.md` e o formulário enviado.

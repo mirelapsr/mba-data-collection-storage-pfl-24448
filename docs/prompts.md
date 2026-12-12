@@ -2094,3 +2094,24 @@ Aprovo os 5 commits e a publicação pela E1 recomendada
 - `gitleaks git . --redact` (só o histórico do Git, sem ler o `.env` da árvore de trabalho) → **0 achados em 31 commits**.
 
 **Gate:** T-39 aprovada (4 de 4 verificações). Reexecutar no commit final da T-42.
+
+
+---
+
+## Etapa 6: reprodutibilidade (T-40) e Etapa 7 mínima (T-41)
+
+**Data:** 2026-12-12
+
+**Prompt recebido (literal):**
+
+> sim
+
+(Resposta à proposta: "Posso seguir com a T-40 (revisão do README e teste num clone limpo numa pasta temporária) e a T-41 mínima (registro das lacunas), e parar antes do commit e do push?")
+
+**T-40:** clone do commit `0943fe5` numa pasta temporária fora do repositório; `uv sync --frozen`; `uv run pytest` → 279 passaram; `ruff check` e `ruff format --check` ok. Sem `.env`, `collect` e `rebuild-silver` saem com código 2 e listam só nomes de variáveis. Com o código do clone e o `.env` da aluna (encontrado pelo programa na pasta do projeto, sem ser aberto), `rebuild-silver --read-remote --out-dir <temp>` (só leitura) → build `083a7d0d31eb6fca`, 28 objetos, produto 159, preco_diario 1694, cambio 10, cdi 9, lacunas 21; `build-gold` → D0 04/12, DN 11/12, carteiras iguais às publicadas; `export-gold-turma` → `carteira.parquet` com sha256 `12dd46e2cb59640a…`, idêntico ao publicado. Nada foi gravado no RustFS.
+
+**T-41 mínima:** ADR-001 a ADR-007 transcritos das decisões do plano (§3), com o estado na entrega; o ADR-003 registra que a gold completa ficou só local. ATAM e matriz final RF/RNF → tarefa → teste ficam como LACUNA.
+
+**Arquivos:** `README.md` (comando `rebuild-silver` corrigido com `--read-remote`; seções "Reprodução do zero" e "Período coberto e lacunas da entrega"; link para os ADRs), `docs/adr/ADR-001` a `ADR-007`, `specs/tasks.md` (T-37 ❌, T-38 ✅ no detalhe, T-40 ✅, T-41 🔄) e `docs/prompts.md`.
+
+**Gate:** T-40 aprovada pelos critérios objetivos; T-41 parcial. Aguardando aprovação da aluna para o commit (sem `git push`).
