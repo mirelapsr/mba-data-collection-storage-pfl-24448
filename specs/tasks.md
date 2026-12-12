@@ -76,7 +76,7 @@
 | T-39 | Auditoria de segredos | RNF-06, RNF-07 | T-08 | ✅ (recorrente; reexecutar no commit final) |
 | T-40 | Auditoria de reprodutibilidade (clone limpo e README) | RNF-04, RNF-14 | T-22, T-34 | ✅ clone limpo em 2026-12-12 |
 | T-41 | Etapa 7: ATAM, ADRs e matriz de rastreabilidade | RNF-16, OBJ-07 | T-38 a T-40 | 🔄 ADR-001 a 010 ✅; ATAM e matriz final: LACUNA |
-| T-42 | Entrega final (repositório público e formulário) 🔐 | RNF-15, OBJ-08 | T-41 | ⬜ (até 12/12, 23h59) |
+| T-42 | Entrega final (repositório público e formulário) 🔐 | RNF-15, OBJ-08 | T-41 | 🔄 push feito em 2026-12-12; falta tornar público e enviar o formulário (aluna) |
 
 ---
 
@@ -403,7 +403,8 @@
 - **Entregável:** repositório público com os gates aprovados, as lacunas documentadas, o histórico em `docs/prompts.md` e o formulário enviado.
 - **Atende:** RNF-15; OBJ-08.
 - **Verificação:** o último commit e o envio do formulário são anteriores a **12/12/2026, 23h59**; a T-39 e a T-40 foram reexecutadas no commit final.
-- **Depende de:** T-41. **Status:** ⬜.
+- **Resultado em 2026-12-12:** varredura final do gitleaks sem achados (33 commits); `git push origin main` (`9b87abb..e77d42a`) e este registro em seguida. Pendente com a aluna: visibilidade pública e formulário.
+- **Depende de:** T-41. **Status:** 🔄.
 
 ---
 

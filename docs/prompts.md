@@ -2115,3 +2115,29 @@ Aprovo os 5 commits e a publicação pela E1 recomendada
 **Arquivos:** `README.md` (comando `rebuild-silver` corrigido com `--read-remote`; seções "Reprodução do zero" e "Período coberto e lacunas da entrega"; link para os ADRs), `docs/adr/ADR-001` a `ADR-007`, `specs/tasks.md` (T-37 ❌, T-38 ✅ no detalhe, T-40 ✅, T-41 🔄) e `docs/prompts.md`.
 
 **Gate:** T-40 aprovada pelos critérios objetivos; T-41 parcial. Aguardando aprovação da aluna para o commit (sem `git push`).
+
+
+---
+
+## Etapa 6: entrega final (T-42), commit e push
+
+**Data:** 2026-12-12
+
+**Prompts recebidos (literais):**
+
+> aprovo commit e push
+
+> faça isso
+
+(O segundo pede o registro do push neste histórico.)
+
+**Execução:**
+
+- Commit `e77d42a` docs(T-40) com README, tasks, prompts e ADR-001 a ADR-007.
+- Varredura final `gitleaks git . --redact` → 0 achados em 33 commits; `.env` e `.pfl/` fora do índice (T-39 reexecutada no commit final).
+- `git push origin main` → `9b87abb..e77d42a`, 29 commits; sem force push; `raw/` intocado.
+- Este registro vai num commit `docs(T-42)` e num segundo push, autorizados pela aluna.
+
+**Arquivos:** `specs/tasks.md` (T-42 🔄) e `docs/prompts.md`.
+
+**Gate:** pendente com a aluna: tornar o repositório público (a CLI `gh` não está instalada, então a visibilidade não foi verificada pelo agente) e enviar o formulário até 12/12/2026, 23h59.
