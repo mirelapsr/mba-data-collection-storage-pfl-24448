@@ -1542,3 +1542,450 @@ Pare ao final desta resposta e aguarde minha revisão antes de commitar ou avan�
 **Gate do Passo 1:** aprovado no próprio prompt (commit autorizado, sem `git push`).
 
 **Commit:** `docs(T-30): formaliza ADR-010 da cesta_raras e fecha gates da gold [RF-08] [RF-09] [RF-10] [RF-11] [RF-15] [RF-16] [RF-17]`
+
+---
+
+## Etapa 6: Passo 2, artefato `gold_turma` e estrutura inicial do dashboard
+
+**Data:** 2026-12-12
+
+**Prompt recebido:** o prompt registrado literalmente na seção anterior (ADR-010 e gates da Gold), **Passo 2**, itens 3 e 4. O Passo 1 resultou no commit `99587fc`.
+
+**Artefato `gold_turma/carteira/` (T-38, só local):**
+- `src/pfl/gold_turma.py`:
+  - lê `fato_carteira_diaria` da gold local com DuckDB e monta o contrato RF-18 (`data DATE, group_id INTEGER, carteira VARCHAR, valor_brl DOUBLE, retorno_acumulado DOUBLE, taxa_venda DOUBLE`);
+  - valida antes de gravar: colunas e tipos exatos, sem nulos, `group_id = 24448`, as 5 carteiras, uma única `taxa_venda`, `retorno_acumulado = valor_brl/1000 − 1`, sem `(carteira, data)` repetido e o mesmo D0..DN para todas.
+- Subcomando `export-gold-turma`, só local e sem ler configuração nem RustFS:
+  - oficial (0,15) em `.pfl/export/gold_turma/carteira/group_id=24448/carteira.parquet`, a mesma chave da publicação futura;
+  - sensibilidade (0,0) em `.pfl/export/gold_local/carteira_sensibilidade/group_id=24448/taxa_venda=0.0/carteira.parquet`, que nunca vai para `gold_turma/`.
+- Execução real local: **contrato válido, 25 linhas** (5 carteiras × 04/12 a 08/12). Nada foi publicado.
+
+**Dashboard (T-34 a T-36, estrutura inicial):**
+- `src/pfl/dashboard_data.py` (DuckDB sobre `.pfl/gold`, somente leitura):
+  - cabeçalho com período, última data com preço, datas sem preço e uso de PTAX anterior;
+  - as 5 perguntas com o texto literal da spec e as métricas do RF-12;
+  - moeda BRL/USD, com os valores em USD lidos direto da gold;
+  - imagem, aviso "imagem indisponível" e link do TCGplayer;
+  - carteiras nos cenários 0,15 e 0,0.
+- `src/pfl/dashboard_app.py`: app Streamlit que só desenha os resultados da camada de dados.
+- **O Streamlit não está instalado**: a instalação depende de autorização (AGENTS.md §2.2). O app não foi executado. A lógica está coberta por pytest.
+- As perguntas 3 a 5 mostram só a PFL, com aviso. As coleções dos colegas entram na T-37 (leitura somente leitura).
+- Com os dados reais (D0 04/12, DN 08/12):
+  - Pergunta 1: 33 cartas acima de US$ 1 em D0;
+  - Pergunta 2: selados 101,18 × cartas Double Rare+ 101,55 (base 100); 05/12 fica sem ponto;
+  - Pergunta 4: 3 de 214 cartas somam 80% do valor;
+  - Pergunta 5: 10 cartas acima de US$ 5 em D0.
+- **Defeito encontrado pelos testes e corrigido:** com uma cesta vazia, a série da Pergunta 2 perdia todas as datas (`CROSS JOIN`); agora toda data aparece, com valor ausente.
+
+**Testes novos:** `tests/test_gold_turma.py` (6) e `tests/test_dashboard.py` (12). Ao todo, `uv run pytest` → 250 passaram; `uv run ruff check .` → sem erros; `uv run ruff format --check .` → 49 arquivos formatados.
+
+**Tasks:** T-34, T-35 e T-36 🔄 estrutura inicial; T-38 🔄 artefato validado localmente, publicação pendente de autorização.
+
+**Gate:** aguardando revisão da aluna antes do commit do Passo 2 e de qualquer escrita remota no RustFS (sem `git push`).
+
+---
+
+## Etapa 6: dashboard com pokébolas em pixel art nas abas e fotos das cartas
+
+**Data:** 2026-12-12
+
+**Prompt recebido (literal):**
+
+```text
+[C] Personagem
+Você é um engenheiro de dados sênior atuando em Spec-Driven Development (SDD) no repositório individual do aluno na disciplina Data Collection and Storage (MBA em Engenharia de Dados — Mackenzie, Professor Afonso). Estamos na Etapa 6 (implementação acelerada em blocos coesos e auditáveis) para a coleção ME02: Phantasmal Flames (groupId = 24448, sigla PFL). Não execute comandos destrutivos nem exponha segredos.
+
+[R] Pedido
+Leia AGENTS.md, src/pfl/dashboard_app.py, src/pfl/dashboard_data.py, tests/test_dashboard.py e docs/prompts.md (considerando o commit 99587fc concluído), e aplique as melhorias visuais abaixo no dashboard Streamlit:
+
+1. **Pokébolas em pixel art na frente de cada seleção das Perguntas 1 a 5:**
+   - Extraia/prepare os ícones individuais das pokébolas da grade de referência em arquivos PNG limpos (sem o fundo quadriculado branco/cinza da grade), salvos em um diretório local do repositório (ex.: src/pfl/assets/pokeballs/q1.png ... q5.png, e o ícone extra se aplicável).
+   - Ajuste src/pfl/dashboard_app.py para que cada opção selecionável correspondente às Perguntas 1 a 5 exiba a respectiva pokébola em pixel art na frente da seleção da pergunta (mantendo a seleção funcional e acessível no Streamlit, sem quebrar a estrutura das abas/visões).
+
+2. **Exibição real das fotos das cartas (em vez de só exibir a URL crua em texto):**
+   - Ajuste a visualização das cartas (começando pela Pergunta 1 e demais seções que listam cartas com image_url / url) para que a foto da carta apareça visualmente na tela (ex.: galeria/cards com miniatura via st.image, nome, raridade, número, variação de preço e link clicável para o TCGplayer, com fallback seguro e legível quando image_url estiver ausente/nulo ou indisponível, e evitando URLs longas truncadas em texto puro).
+   - Garanta que não haja injeção de HTML não escapado e que os testes em tests/test_dashboard.py sejam atualizados/expandidos para cobrir a renderização das imagens das cartas e a associação dos ícones das perguntas sem exigir rede externa.
+
+3. Rode uv run pytest, uv run ruff check . e uv run ruff format --check ., registre o ajuste em docs/prompts.md e PARE ao final aguardando minha revisão antes de commitar ou avançar.
+
+[E] Exemplos
+- Cada seleção das Perguntas 1 a 5 exibe sua pokébola em pixel art logo à frente, com PNGs limpos e organizados no repositório.
+- As cartas exibem suas imagens reais na interface e links limpos para o TCGplayer, com fallback quando a URL não existe e testes passando sem rede.
+
+[A] Ajustes
+- Nunca leia, abra ou exiba valores de .env ou credenciais/segredos em código, logs, testes, docs, prompts ou respostas.
+- Nunca apague ou sobrescreva objetos em raw/ e não execute git push.
+- Pare ao final e aguarde minha revisão antes de commitar ou avançar.
+
+[T] Tipo de saída
+Responda em português com:
+1. Como os ícones das pokébolas foram extraídos/organizados e ligados à seleção de cada pergunta em src/pfl/dashboard_app.py.
+2. Como a exibição das fotos das cartas e links foi implementada (e como o fallback funciona quando não há imagem).
+3. Resultado de uv run pytest, uv run ruff check . e uv run ruff format --check . e estado do git status.
+4. Bloco de registro para docs/prompts.md.
+
+[E] Extras
+Pare ao final desta resposta e aguarde minha revisão antes de commitar ou avançar.
+```
+
+A grade de referência (2 linhas × 3 pokébolas em papel quadriculado) veio anexada ao prompt. A primeira tentativa foi interrompida porque o disco C: estava com 0 MB livres. Nada foi gravado no repositório. Depois que a aluna liberou espaço, recebi a mensagem "continue de onde parou".
+
+**Pokébolas (ícones das abas):**
+- A grade foi versionada em `src/pfl/assets/pokeballs/grade_referencia.png`.
+- `src/pfl/pokebolas.py` faz a extração de forma reproduzível (`uv run python -m pfl.pokebolas`):
+  - detecta as linhas cinza da grade;
+  - calcula a cor média do miolo de cada célula, sem a linha da grade, e a aproxima de uma paleta fixa de 10 cores medida na própria grade;
+  - o branco ligado à borda do sprite vira transparente; o branco cercado pelo contorno é o miolo da pokébola e fica branco.
+- Cada pokébola tem 7×7 células. As matrizes revisadas ficam em texto (`SPRITES`), e os PNGs têm 56×56 px (escala 8, vizinho mais próximo): `q1.png` a `q5.png` e `extra.png` (cruz vermelha).
+- Ligação com as abas:
+  - Pergunta i → `q{i}.png`, e `extra.png` vai para a aba Carteiras (`ABAS`/`ICONES_ABAS` em `dashboard_data.py`);
+  - `st.html(css_icones_abas())` põe cada PNG em base64 como `::before` da aba correspondente (`[data-testid="stTab"]:nth-of-type(i)`). O `st.tabs` e os rótulos de texto ficam intactos, e o ícone é só decorativo;
+  - dentro de cada aba, o título tem a mesma pokébola via `st.image`, com `alt="Pokébola: <aba>"`.
+
+**Fotos das cartas (Perguntas 1 e 5):**
+- `galeria()` desenha cartões de 5 por linha. Cada cartão tem:
+  - a foto via `st.image(image_url)`, com `alt` "Foto da carta …". A URL vai direto para o navegador, sem download no servidor;
+  - o nome em negrito e "raridade · nº · acabamento";
+  - na Pergunta 1, a variação D0→DN em verde ou vermelho e "preço D0 → preço DN"; na Pergunta 5, o retorno acumulado e a volatilidade diária;
+  - o botão "Ver no TCGplayer" (`st.link_button`).
+- **Fallback:** se `image_url` estiver ausente, vazia ou não for `http(s)://host`, o cartão mostra "imagem indisponível". Sem `url` válida, aparece "link do TCGplayer indisponível". Uma imagem com URL válida que falhe ao carregar no navegador não é detectável sem rede: aparece o `alt` do navegador.
+- **Sem injeção:**
+  - todo texto vindo da gold passa por `escapar_markdown` (pontuação Markdown, `<>`, `$` e `:` escapados, quebras de linha viram espaço);
+  - URLs passam por `url_segura` (só `http`/`https` com host, sem espaços, aspas ou `<>`);
+  - o app não usa `unsafe_allow_html`, e o único HTML (`st.html`) tem só seletores fixos e o base64 dos PNGs versionados.
+- A tabela de antes continua em "Ver em tabela", agora sem as colunas `image_url`/`url` cruas (só a miniatura e o link "abrir").
+
+**Testes novos (`tests/test_dashboard.py`, +6, sem rede):**
+- extração da grade = `SPRITES`, e os PNGs batem com a renderização: fundo transparente, sem cinza da grade;
+- ordem aba → ícone e CSS com o base64 de cada PNG;
+- escape de Markdown e URL segura contra `javascript:`, `data:` e aspas;
+- cartões das Perguntas 1 e 5, com e sem imagem e link;
+- o app inteiro roda no `streamlit.testing.v1.AppTest` sobre uma gold sintética:
+  - 6 abas e os 6 ícones na ordem;
+  - 3 fotos com a URL repassada;
+  - 27 avisos "imagem indisponível";
+  - links do TCGplayer;
+  - nenhum `unsafe_allow_html`.
+
+**Arquivos:**
+- novos: `src/pfl/pokebolas.py`, `src/pfl/assets/pokeballs/` (`grade_referencia.png`, `q1.png` a `q5.png`, `extra.png`);
+- alterados: `src/pfl/dashboard_app.py`, `src/pfl/dashboard_data.py`, `tests/test_dashboard.py`, `docs/prompts.md`.
+
+**Verificação:** `uv run pytest` → 256 passaram, 3 avisos. Os avisos vêm do Altair (tipo `decimal` inferido como nominal nos gráficos, agora exercitados pelo `AppTest`). `uv run ruff check .` → sem erros. `uv run ruff format --check .` → 50 arquivos formatados.
+
+**Pendências para revisão:**
+- O ícone no rótulo das abas depende do `data-testid="stTab"` do Streamlit 1.68 e **não foi conferido no navegador**. O ícone ao lado do título é independente do CSS.
+- O `Pillow` é importado diretamente por `pfl.pokebolas`, só ao extrair ou gerar os PNGs. Hoje ele chega como dependência do Streamlit. Declará-lo no `pyproject.toml` altera o ambiente e depende de autorização (AGENTS.md §2.2).
+
+**Gate:** aguardando revisão da aluna antes do commit (sem `git push`).
+
+---
+
+## Etapa 6: gráficos diários de índice base 100 (Perguntas 2 e 3) e das carteiras
+
+**Data:** 2026-12-12
+
+**Prompt recebido (literal):**
+
+```text
+[C] Personagem
+Você é um engenheiro de dados sênior atuando em Spec-Driven Development (SDD) no repositório individual do aluno na disciplina Data Collection and Storage (MBA em Engenharia de Dados — Mackenzie, Professor Afonso). Estamos na Etapa 6 (implementação acelerada em blocos coesos e auditáveis) para a coleção ME02: Phantasmal Flames (groupId = 24448, sigla PFL). Não execute comandos destrutivos nem exponha segredos.
+
+[R] Pedido
+Leia AGENTS.md, src/pfl/dashboard_app.py, src/pfl/dashboard_data.py, tests/test_dashboard.py e docs/prompts.md (considerando o trabalho já feito no dashboard e na Gold), e corrija o aspecto visual dos gráficos temporais de índice base 100 da **Pergunta 2** e da **Pergunta 3** (e de eventuais gráficos equivalentes no dashboard) sem alterar os dados reais nem inventar pontos:
+
+1. **Padronização visual dos gráficos da Pergunta 2 e da Pergunta 3:**
+   - **Escala do eixo Y (base 100):** não force o eixo Y a começar em 0 quando os valores estão concentrados em torno de 100; calcule um domínio/escala adequado com margem ao redor dos valores observados (mantendo a referência visual na base 100 visível e legível) sem distorcer os números.
+   - **Eixo X diário e em português:** evite subdivisões de hora (`06 AM`, `12 PM`, `06 PM`) e formatação em inglês (`Fri 04`, `Sat 05`, `Dec 06`, `Mon 07`, `Tue 08`); exiba datas diárias limpas (ex.: `DD/MM` ou `YYYY-MM-DD`) e use rótulo `Data` em vez de `data`.
+   - **Lacunas reais (como `05/12`):** respeite as datas sem coleta/preço sem ligar indevidamente pontos de forma enganosa nem inventar valores.
+   - **Legenda, cores e marcadores:** use rótulos claros em português na legenda (ex.: `Cartas avulsas (Double Rare+)` e `Selados` na Pergunta 2; nomes legíveis da coleção / PTAX na Pergunta 3), adicione marcadores nos dias com medição e utilize cores contrastantes harmonizadas com o tema escuro do app.
+
+2. **Testes e verificações:**
+   - Atualize/adicione testes em tests/test_dashboard.py cobrindo os gráficos da Pergunta 2 e da Pergunta 3 (inclusive com lacunas de data e séries parciais/vazias).
+   - Rode uv run pytest, uv run ruff check . e uv run ruff format --check ., registre a melhoria em docs/prompts.md e PARE ao final aguardando minha revisão antes de commitar ou avançar.
+
+[E] Exemplos
+- Gráficos da Pergunta 2 e da Pergunta 3 com eixo Y focado na variação em torno da base 100, datas diárias em português no eixo X (sem 06 AM / 12 PM / 06 PM), marcadores e legendas legíveis.
+- pytest e ruff passando sem alterar raw/ nem fazer git push.
+
+[A] Ajustes
+- Nunca leia, abra ou exiba valores de .env ou credenciais/segredos em código, logs, testes, docs, prompts ou respostas.
+- Nunca apague ou sobrescreva objetos em raw/ e não execute git push.
+- Pare ao final e aguarde minha revisão antes de commitar ou avançar.
+
+[T] Tipo de saída
+Responda em português com:
+1. Resumo das alterações visuais aplicadas aos gráficos da Pergunta 2 e da Pergunta 3.
+2. Como o eixo Y, o eixo X diário e as lacunas de data (como `05/12`) foram configurados sem alterar os valores reais.
+3. Resultado de uv run pytest, uv run ruff check . e uv run ruff format --check . e estado do git status.
+4. Bloco de registro para docs/prompts.md.
+
+[E] Extras
+Pare ao final desta resposta e aguarde minha revisão antes de commitar ou avançar.
+```
+
+**O que mudou:**
+- **Módulo novo `src/pfl/dashboard_graficos.py` (Altair):** os gráficos de Pergunta 2, Pergunta 3 e Carteiras saíram do `st.line_chart` e passaram a usar `st.altair_chart`. Os valores vêm prontos de `pfl.dashboard_data`, sem recálculo, arredondamento ou preenchimento.
+- **Eixo X:** ordinal com rótulo `DD/MM` (`DD/MM/AA` se o período cruzar anos), título `Data`, na ordem cronológica de `dim_data`. Sem eixo temporal contínuo não há marcas de hora (`06 AM`, `12 PM`) nem nomes em inglês.
+- **Eixo Y:** sem forçar o zero. O domínio vai do mínimo ao máximo observados, sempre incluindo a referência, com 15% de folga e no mínimo 1 ponto (R$ 10 nas carteiras), em inteiros e sem `nice`. A referência aparece como linha tracejada cinza com rótulo: "base 100" nas Perguntas 2 e 3 e "capital inicial R$ 1.000" nas Carteiras. Os rótulos do eixo usam ponto como separador de milhar.
+- **Lacunas:**
+  - a data sem medição continua no eixo com valor nulo, e a linha é interrompida ali (`invalid="break-paths-show-domains"`), sem ligar os vizinhos;
+  - os marcadores só aparecem nos dias com medição (`isValid(datum.valor)`);
+  - abaixo do gráfico, uma nota lista as datas sem medição de todas as séries, as lacunas de cada série e as séries sem pontos no período.
+- **PTAX repetida (Pergunta 3):** a Pergunta 3 passa a expor o `ptax_anterior` que já existe na gold, sem mudar valores. Os dias com a PTAX do dia útil anterior ficam com **marcador vazado**, aviso no tooltip e menção na nota.
+- **Legenda, cores e marcadores:**
+  - Pergunta 2: "Selados" e "Cartas avulsas (Double Rare+)";
+  - Pergunta 3: "Coleção PFL (ME02: Phantasmal Flames)" e "PTAX de venda (USD/BRL)";
+  - Carteiras: "Selado", "Cesta de raras", "Própria", "Dólar (PTAX)" e "CDI";
+  - cores: tons escuros da paleta categórica de referência, em ordem fixa (`#338ced`, `#e76624`, `#00a888`, `#d28e05`, `#e24d8b`). O validador de paleta passou em todos os checks em modo escuro;
+  - cada série tem um formato de marcador próprio, então a identidade não depende só da cor;
+  - o tooltip mostra data `DD/MM/AAAA`, série, valor em pt-BR e observação.
+- **Dados reais da gold local** (só leitura):
+  - Pergunta 2: eixo Y de 98 a 103 (observado 99,46 a 101,55); a linha é interrompida em 05/12;
+  - Pergunta 3: eixo Y de 98 a 103; a coleção fica sem valor em 05/12; a PTAX de 05/12 e 06/12 é do dia útil anterior;
+  - Carteiras: eixo Y de R$ 844 a R$ 1.036.
+
+**Arquivos:**
+- novo: `src/pfl/dashboard_graficos.py`;
+- alterados: `src/pfl/dashboard_app.py`, `src/pfl/dashboard_data.py` (campo `ptax_anterior` na série da Pergunta 3), `tests/test_dashboard.py`, `docs/prompts.md`.
+
+**Testes novos (`tests/test_dashboard.py`, +5):**
+- Pergunta 2 com lacunas e uma série vazia:
+  - eixos ordinal/`Data` sem `temporal` nem `timeUnit`;
+  - domínio sem zero, linha interrompida, nulos preservados, marcadores só nos dias medidos;
+  - cores e formatos.
+- Pergunta 3 com série parcial e PTAX repetida (marcador vazado, tooltip em pt-BR, nota).
+- Gráfico sem dados, série toda nula, domínio que inclui a base 100 e período que cruza anos.
+- Carteiras: 5 séries e capital inicial no domínio.
+- O app não usa mais `st.line_chart`.
+
+**Verificação:** `uv run pytest` → 261 passaram, sem avisos (os avisos do Altair sumiram com a saída do `st.line_chart`). `uv run ruff check .` → sem erros. `uv run ruff format --check .` → 51 arquivos formatados.
+
+**Pendência para revisão:** o gráfico não foi conferido no navegador. A especificação é validada contra o schema do Vega-Lite e o app roda no `AppTest`. Renderizar um PNG exigiria instalar o `vl-convert-python`, o que depende de autorização (AGENTS.md §2.2).
+
+**Gate:** aguardando revisão da aluna antes do commit (sem `git push`).
+
+---
+
+## Etapa 6: enunciados das Perguntas 3 e 5 no dashboard
+
+**Data:** 2026-12-12
+
+**Prompt recebido (literal):**
+
+```text
+Leia AGENTS.md, src/pfl/dashboard_app.py, src/pfl/dashboard_data.py e tests/test_dashboard.py, e altere APENAS os enunciados das duas perguntas no dashboard e nos testes correspondentes (sem alterar regras de cálculo, dados, raw/ ou fazer git push):
+- Troque o título/enunciado da Pergunta 3 para: "Qual coleção valorizou mais no período?"
+- Troque o título/enunciado da Pergunta 5 para: "Quais cartas da turma deram mais retorno para o risco assumido?"
+
+Ao final, rode uv run pytest, uv run ruff check . e uv run ruff format --check ., registre a alteração em docs/prompts.md e pare aguardando minha revisão antes de commitar ou avançar.
+```
+
+**O que mudou:**
+- `src/pfl/dashboard_data.py` (`PERGUNTAS`): a Pergunta 3 passou de "Qual coleção da turma valorizou mais no período?" para **"Qual coleção valorizou mais no período?"**. O comentário registra a origem do novo texto.
+- A Pergunta 5 **já tinha** o texto pedido ("Quais cartas da turma deram mais retorno para o risco assumido?"): nada mudou.
+- `src/pfl/dashboard_app.py` não precisou mudar, porque os títulos das abas vêm de `PERGUNTAS`. Nenhuma regra de cálculo ou dado foi alterado.
+- `tests/test_dashboard.py`:
+  - `test_perguntas_sao_o_texto_literal_da_spec` continua exigindo o texto literal da spec para as Perguntas 1, 2, 4 e 5;
+  - o novo `test_enunciados_das_perguntas_3_e_5` fixa os dois enunciados pedidos.
+
+**Divergência em aberto:** `specs/spec.md` (RF-12, linha 230) ainda traz "Qual coleção da turma valorizou mais no período?". A spec não foi alterada porque o pedido restringiu a mudança ao dashboard e aos testes. Alinhar a spec depende de decisão da aluna.
+
+**Verificação:** `uv run pytest` → 262 passaram. `uv run ruff check .` → sem erros. `uv run ruff format --check .` → 51 arquivos formatados.
+
+**Gate:** aguardando revisão da aluna antes do commit (sem `git push`).
+
+**Correção (mesma data), prompt recebido (literal):**
+
+```text
+a pergunta era para ficar Quais cartas deram mais retorno para o risco assumido?
+```
+
+- `PERGUNTAS[4]` passou a ser **"Quais cartas deram mais retorno para o risco assumido?"**, sem "da turma", e o comentário em `dashboard_data.py` foi atualizado.
+- `tests/test_dashboard.py`: o teste da spec deixa de exigir o texto literal das Perguntas 3 e 5, e `test_enunciados_das_perguntas_3_e_5` fixa os dois novos enunciados.
+- A divergência com `specs/spec.md` (RF-12) agora vale para as **Perguntas 3 e 5** (linhas 230 e 232). Alinhar a spec depende de decisão da aluna.
+- **Verificação:** `uv run pytest` → 262 passaram. `uv run ruff check .` → sem erros. `uv run ruff format --check .` → 51 arquivos formatados.
+- **Gate:** aguardando revisão da aluna antes do commit (sem `git push`).
+
+---
+
+## Etapa 6: spec alinhada aos novos enunciados das Perguntas 3 e 5
+
+**Data:** 2026-12-12
+
+**Prompt recebido (literal):**
+
+```text
+alinhe a spec com os nobvos anunciados e me diga o que ainda falta
+```
+
+**O que mudou:**
+- `specs/spec.md` (RF-12):
+  - a tabela das perguntas passou a ter "Qual coleção valorizou mais no período?" (3) e "Quais cartas deram mais retorno para o risco assumido?" (5);
+  - uma nota abaixo da tabela registra os textos anteriores e que só o enunciado mudou: métricas e escopo seguem os da tabela.
+- `tests/test_dashboard.py`: `test_perguntas_sao_o_texto_literal_da_spec` voltou a exigir o texto literal das 5 perguntas na spec.
+- `src/pfl/dashboard_data.py`: o comentário de `PERGUNTAS` foi simplificado, já que a divergência com a spec acabou.
+
+**Verificação:** `uv run pytest` → 262 passaram. `uv run ruff check .` → sem erros. `uv run ruff format --check .` → 51 arquivos formatados.
+
+**Gate:** aguardando revisão da aluna antes do commit (sem `git push`).
+
+---
+
+## Etapa 6: resumo do Índice Base 100 na Pergunta 2
+
+**Data:** 2026-12-12
+
+**Prompt recebido (literal):**
+
+```text
+Leia AGENTS.md, src/pfl/dashboard_app.py, tests/test_dashboard.py e docs/prompts.md, e adicione na seção/aba da Pergunta 2 um bloco curto e claro explicando o "Índice Base 100" (Selados = média dos produtos selados vs. Cartas avulsas Double Rare+ = soma das cartas Double Rare em diante; 100 = ponto de partida em D0; >100 = ganho percentual acumulado desde D0; <100 = queda percentual acumulada desde D0; leitura no último dia DN sem preencher dias sem dado como 05/12 com valores inventados), sem alterar os dados reais, raw/ ou fazer git push.
+
+Atualize/adicione teste em tests/test_dashboard.py cobrindo a presença do resumo do Índice Base 100 na Pergunta 2, rode uv run pytest, uv run ruff check . e uv run ruff format --check ., registre a alteração em docs/prompts.md e PARE ao final aguardando minha revisão antes de commitar ou avançar.
+```
+
+**O que mudou:**
+- `src/pfl/dashboard_graficos.py`: a nova `resumo_indice_base100(rows)` monta um Markdown curto com:
+  - o que é cada série: Selados é a média dos selados; Cartas avulsas (Double Rare+) é a soma das cartas Double Rare em diante;
+  - 100 como ponto de partida em D0, com a data;
+  - a leitura acima e abaixo de 100, com exemplos (103 = +3%, 97 = −3%);
+  - as datas sem dado nas duas séries, que ficam em branco;
+  - a leitura em DN: valor e variação desde D0.
+- Se uma série não tem valor em DN, o texto diz "sem dado em DN, nenhum valor preenchido". Não busca o dia anterior nem preenche lacunas. Os valores vêm de `Painel.pergunta2` e não são recalculados.
+- `src/pfl/dashboard_app.py`: a aba da Pergunta 2 mostra o resumo num bloco com borda logo abaixo do gráfico. A consulta da Pergunta 2 passa a rodar uma vez só, para o gráfico e o resumo.
+- Com a gold local real, o resumo mostra D0 = 04/12, sem dado em 05/12, e em DN (08/12) Selados 101,18 (+1,18%) e Cartas avulsas (Double Rare+) 101,55 (+1,55%).
+
+**Testes novos (`tests/test_dashboard.py`, +3, sem rede):**
+- resumo com lacunas (05/12 e 06/12) e com a cesta de cartas sem valor em DN;
+- queda abaixo de 100, série sem dado em DN (sem voltar ao valor de D0) e período vazio;
+- no `AppTest`, o bloco aparece na aba da Pergunta 2 e em nenhuma outra.
+
+**Verificação:** `uv run pytest` → 265 passaram. `uv run ruff check .` → sem erros. `uv run ruff format --check .` → 51 arquivos formatados.
+
+**Gate:** aguardando revisão da aluna antes do commit (sem `git push`).
+
+---
+
+## Etapa 6: blocos "Como ler" nas Perguntas 1, 3, 4, 5 e nas Carteiras
+
+**Data:** 2026-12-12
+
+**Prompt recebido (literal):**
+
+```text
+Leia AGENTS.md, src/pfl/dashboard_graficos.py, src/pfl/dashboard_app.py, tests/test_dashboard.py e docs/prompts.md (considerando o bloco "Como ler o Índice Base 100" já implementado na Pergunta 2), e adicione um bloco explicativo com borda no mesmo estilo em cada uma das demais seções (Perguntas 1, 3, 4 e 5) e na aba/seção da Carteira, sem alterar cálculos, dados reais, raw/ ou fazer git push:
+
+1. **Padrão visual e de conteúdo (seguindo o estilo do bloco da Pergunta 2):**
+   - Posicione cada bloco de forma clara e coerente na respectiva seção/aba (Pergunta 1, Pergunta 3, Pergunta 4, Pergunta 5 e Carteira), mantendo o bloco da Pergunta 2 intacto ou harmonizado ao mesmo estilo.
+   - Gere o texto a partir dos dados já carregados/exibidos naquela visão (sem recalcular métricas nem inventar valores), incluindo:
+     * O que a visão mede e quais filtros/regras se aplicam ali (ex.: recorte em USD quando aplicável, conversão em BRL/PTAX, ausência de interpolação em lacunas de data, ou regras da carteira como unidades inteiras, taxa de venda padrão de 15% vs. sensibilidade 0% e caixa em CDI, conforme o que constar nos dados/estado da visão).
+     * Leitura objetiva do último dia / estado atual da visão, indicando explicitamente quando não houver dado disponível naquele recorte/dia (sem preencher com valor inventado).
+
+2. **Testes, qualidade e registro:**
+   - Atualize/adicione testes em tests/test_dashboard.py (sem rede) cobrindo a presença e o comportamento dos blocos explicativos nas Perguntas 1, 3, 4, 5 e na Carteira (inclusive com dados parciais/vazios ou ausentes).
+   - Rode uv run pytest, uv run ruff check . e uv run ruff format --check ., registre a alteração em docs/prompts.md e PARE ao final aguardando minha revisão antes de commitar ou avançar.
+   - Nunca leia ou exponha valores de .env ou segredos, nunca altere raw/ e não faça git push.
+```
+
+**O que mudou:**
+- **`src/pfl/dashboard_resumos.py` (novo):** `resumo_pergunta1`, `resumo_pergunta3`, `resumo_pergunta4`, `resumo_pergunta5` e `resumo_carteiras` montam blocos Markdown no estilo do bloco da Pergunta 2: título "Como ler…", o que a visão mede, recorte e regras, e a leitura do último dia ou do estado atual.
+  - O texto usa só o que a visão já carregou: nenhuma métrica é recalculada.
+  - Falta de dado vira frase explícita ("sem dado em DN, nenhum valor preenchido"), nunca um valor.
+  - Texto vindo da gold (nomes, regras, detalhes) passa por `escapar_markdown`, e o `$` das moedas é escapado.
+- **Conteúdo por aba:**
+  - **Pergunta 1** (topo da aba, antes das galerias): variação D0→DN por carta/acabamento; recorte acima de US$ 1 em D0 (sempre em US$); conversão pela PTAX de venda do dia em BRL ou USD direto; só cartas com preço em D0 e DN; maior alta e maior baixa.
+  - **Pergunta 3** (abaixo do gráfico): valor da coleção e PTAX em base 100; coleções carregadas (só a PFL); dias sem dado em branco; leitura em DN por série, com o aviso de PTAX do dia útil anterior quando for o caso.
+  - **Pergunta 4** (abaixo do gráfico de barras): participação por raridade no último dia com preço; cartas sem preço em DN fora da conta (não como zero); valor total, raridade com mais valor e cartas para somar 80%.
+  - **Pergunta 5** (abaixo do gráfico de dispersão): definição de retorno acumulado e de volatilidade; recorte acima de US$ 5 em D0; dias sem preço pulados, não preenchidos; maior retorno e quantas cartas estão sem volatilidade.
+  - **Carteiras** (abaixo do gráfico):
+    - R$ 1.000 em D0 e o cenário exibido: taxa de 15% oficial ou sensibilidade 0%, conforme o seletor;
+    - a taxa só incide sobre cartas e selados (spec RF-17), compras em unidades inteiras e caixa rendendo CDI;
+    - a regra, o ADR, o caixa inicial e o detalhe de cada carteira, citados da `dim_carteira`;
+    - leitura em DN com valor, retorno e os avisos de carry-forward, PTAX anterior e CDI pendente quando marcados.
+- **`src/pfl/dashboard_data.py`:** a nova consulta de leitura `Painel.regras_carteiras()` lê a `dim_carteira`, e `Painel.carteiras()` passou a trazer também `ptax_anterior` e `cdi_pendente`, que já existem na gold. Nenhum cálculo mudou.
+- **`src/pfl/dashboard_app.py`:** o helper `como_ler()` desenha o bloco com borda e agora vale para as 6 abas. O bloco da Pergunta 2 ficou com o mesmo texto e a mesma posição.
+- **Com a gold local real (BRL, cenário de 15%):**
+  - Pergunta 1: maior alta Ignition Energy +14,69%; maior baixa Togedemaru −17,74%;
+  - Pergunta 4: R$ 5.201,00 em 214 cartas, Special Illustration Rare com 64,61%, 3 de 214 cartas somam 80%;
+  - Pergunta 5: maior retorno Dawn +9,23% (volatilidade 2,98%);
+  - Carteiras em 08/12: Selado R$ 895,72; Cesta de raras R$ 919,62; Própria R$ 906,24; Dólar R$ 1.013,81; CDI R$ 1.001,02.
+
+**Testes novos (`tests/test_dashboard.py`, +6, sem rede):**
+- um por bloco, com a gold sintética e com casos parciais e vazios montados à mão: carta sem variação, série sem valor em DN, PTAX repetida, nenhuma carta no recorte, cenário sem dados, carteira sem linha em DN e escape de Markdown e `$`;
+- no `AppTest`, cada uma das 6 abas tem exatamente um bloco "Como ler" com o título certo, e o bloco das carteiras muda quando o seletor vai de 0,15 para 0,0.
+
+**Verificação:** `uv run pytest` → 271 passaram. `uv run ruff check .` → sem erros. `uv run ruff format --check .` → 52 arquivos formatados.
+
+**Gate:** aguardando revisão da aluna antes do commit (sem `git push`).
+
+---
+
+## Etapa 6: correção do erro `'Painel' object has no attribute 'regras_carteiras'`
+
+**Data:** 2026-12-12
+
+**Prompt recebido (literal):**
+
+```text
+esse erro apareceu após a aplicação do topico de explicação em todas as páginas, quero que corrija,
+
+AttributeError: 'Painel' object has no attribute 'regras_carteiras'
+Traceback:
+File "C:\Users\mirel\Downloads\ProjPokemon\mba-data-collection-storage-pfl-24448\src\pfl\dashboard_app.py", line 195, in <module>
+    main()
+    ~~~~^^
+File "C:\Users\mirel\Downloads\ProjPokemon\mba-data-collection-storage-pfl-24448\src\pfl\dashboard_app.py", line 192, in main
+    como_ler(resumo_carteiras(carteiras, p.regras_carteiras(), Decimal(taxa)))
+                                         ^^^^^^^^^^^^^^^^^^
+```
+
+**Causa:** o método existia no código. O app guarda o `Painel` com `@st.cache_resource`, e a chave era só o diretório da gold. Com o Streamlit aberto durante a mudança, o script foi reexecutado, mas o cache devolveu o objeto criado pela versão anterior da classe, que não tinha `regras_carteiras`. Os testes não pegaram o caso porque cada `AppTest` sobe um app novo, sem cache.
+
+**Correção (`src/pfl/dashboard_app.py`):** `painel(gold_dir, versao_painel)` recebe `id(Painel)` como parte da chave do cache. Quando o módulo `pfl.dashboard_data` é recarregado, a classe nova tem outro id e o cache cria um painel novo. Nenhum dado ou cálculo mudou.
+
+**Teste de regressão (`tests/test_dashboard.py`, +1, sem rede):** `test_cache_do_painel_muda_com_a_versao_da_classe` abre o app, recarrega `pfl.dashboard_data`, tira `regras_carteiras` da classe antiga e roda de novo na mesma sessão. Prova negativa: com uma cópia do app sem a correção (temporária, fora do repositório), o mesmo roteiro reproduz exatamente o `AttributeError`; com a correção, passa.
+
+**Verificação:** `uv run pytest` → 272 passaram. `uv run ruff check .` → sem erros. `uv run ruff format --check .` → 52 arquivos formatados.
+
+**Para a aluna:** no Streamlit já aberto, a correção vale depois de recarregar a página. Se o erro persistir na sessão antiga, basta reiniciar o `streamlit run`, ou usar o menu ⋮ → "Clear cache" e depois "Rerun".
+
+**Gate:** aguardando revisão da aluna antes do commit (sem `git push`).
+
+---
+
+## Etapa 6: ajustes menores e plano de commits do trabalho pendente
+
+**Data:** 2026-12-12
+
+**Prompts recebidos (literais):**
+
+```text
+agora eu quero saber o que ainda falta, sabendo que eu queroq ue a ultima colecção de dados que acontecerá hoje 18h seja incluida na entrega final
+```
+
+```text
+Sim, prepare os commits do trabalho pendente um por bloco no formato `tipo(T-xx): descrição [RF-yy]` (sem `git push`, mantendo `.env` e `.pfl/` fora do stage e sem alterar `raw/`).
+
+Inclua também os ajustes menores apontados (`specs/tasks.md` na T-34/T-36 e `Pillow` em `pyproject.toml` se utilizado), e pare após apresentar a lista proposta de commits/ações para minha aprovação antes de executar os commits e a publicação remota autorizada (`rebuild-silver` / `gold_turma`).
+```
+
+**Diagnóstico da coleta (só leitura, 17:31):**
+- A tarefa `PFL-24448-coleta-diaria` estava pronta para 12/12 às 18:00.
+- A execução de 11/12 às 18h não ocorreu. Ela rodou às 00:19 de 12/12 e gravou `dt=2026-12-12` (4 objetos `created`).
+- Como a chave do `raw/` é fixa por data e o `raw/` é só de acréscimo, a execução das 18h de 12/12 deve terminar com o código 3 ("já coletado").
+- Decisão da aluna: o dia 12/12 da entrega é a coleta das 00:19, e **11/12 fica como lacuna real documentada** (sem coleta).
+- Estado local: silver e gold cobrem 04/12 a 08/12. O `raw/` tem ainda 09, 10 e 12/12, que entram com `rebuild-silver` e `build-gold`.
+
+**Ajustes menores:**
+- `specs/tasks.md`:
+  - linhas da T-34, T-35 e T-36 atualizadas. A nota "Streamlit aguarda autorização de instalação" saiu, e entraram o estado real e o que falta do gate manual;
+  - o detalhamento da T-34 a T-36 passou de ⬜ para 🔄;
+  - a regra da T-36 registra os enunciados 3 e 5 redefinidos pela aluna.
+- `pyproject.toml`: `pillow>=13.0.0` declarado com `uv add`, autorizado neste prompt. A versão continua 13.0.0, só o `pfl` foi reinstalado, e o `uv.lock` foi atualizado.
+- `README.md`: o comentário do comando do dashboard não diz mais "requer o Streamlit instalado".
+
+**Verificação:**
+- `uv run pytest` → 272 passaram. `uv run ruff check .` → sem erros. `uv run ruff format --check .` → 52 arquivos formatados.
+- `git check-ignore -v` confirma `.env` e `.pfl/` ignorados, e `.env` não está versionado.
+
+**Gate:** plano de commits apresentado. Aguardando aprovação da aluna antes de qualquer commit, `rebuild-silver` remoto ou publicação de `gold_turma` (sem `git push`).

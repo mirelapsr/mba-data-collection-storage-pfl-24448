@@ -67,12 +67,12 @@
 | T-32 | ADR-009 da carteira `propria` (escrito e aprovado pela aluna) | RF-16, OBJ-03 | T-31 | ✅ (regra da aluna em 2026-12-08) |
 | T-33 | Implementação da carteira `propria` | RF-15, RF-16 (CA-16.2) | T-32 | ✅ (CA-16.2: commit do ADR antes do código) |
 | **Bloco F: dashboard** | | | | |
-| T-34 | Base do dashboard: moeda BRL/USD, período e lacunas | RF-12, RF-14, RNF-08, RNF-09 | T-24, T-21 | ⬜ |
-| T-35 | Imagem e link do TCGplayer | RF-13 | T-34 | ⬜ |
-| T-36 | As 5 perguntas | RF-12, RF-11 | T-34, T-26, T-27 | ⬜ |
+| T-34 | Base do dashboard: moeda BRL/USD, período e lacunas | RF-12, RF-14, RNF-08, RNF-09 | T-24, T-21 | 🔄 implementada em 2026-12-12 (Streamlit no `pyproject.toml`); gate manual pendente: checklist por visão e tempo de abertura (H20) |
+| T-35 | Imagem e link do TCGplayer | RF-13 | T-34 | 🔄 galeria com foto, fallback e link em 2026-12-12; gate manual pendente: 3 produtos reais |
+| T-36 | As 5 perguntas | RF-12, RF-11 | T-34, T-26, T-27 | 🔄 5 visões com blocos "Como ler" em 2026-12-12 (enunciados 3 e 5 redefinidos pela aluna); perguntas 3 a 5 só com a PFL até a T-37 |
 | T-37 | Visões entre coleções (Silvers dos colegas) | RF-12, R7 | T-34 | ⚠️ verificar onde ler os dados dos colegas |
 | **Bloco G: turma, auditorias e entrega** | | | | |
-| T-38 | Publicador `gold_turma/carteira/` 🔐 | RF-18 | T-27 a T-29 | ⬜ (contrato L2 definido) |
+| T-38 | Publicador `gold_turma/carteira/` 🔐 | RF-18 | T-27 a T-29 | 🔄 artefato gerado e validado localmente em 2026-12-12; publicação no RustFS aguarda autorização |
 | T-39 | Auditoria de segredos | RNF-06, RNF-07 | T-08 | ⬜ (recorrente) |
 | T-40 | Auditoria de reprodutibilidade (clone limpo e README) | RNF-04, RNF-14 | T-22, T-34 | ⬜ |
 | T-41 | Etapa 7: ATAM, ADRs e matriz de rastreabilidade | RNF-16, OBJ-07 | T-38 a T-40 | ⬜ |
@@ -339,20 +339,20 @@
   1. Pytest nas funções de dados e de formatação: alternar a moeda troca todos os valores e rótulos (R$ e US$); os valores em USD vêm direto da gold; as datas de lacuna não têm pontos de valor.
   2. Checklist manual por visão (RNF-08, RNF-09).
   3. O tempo de abertura e de troca de moeda é medido e registrado (H20).
-- **Depende de:** T-24, T-21. **Status:** ⬜.
+- **Depende de:** T-24, T-21. **Status:** 🔄 (item 1 coberto por pytest em 2026-12-12; itens 2 e 3 pendentes).
 
 #### T-35: Imagem e link do TCGplayer
 - **Entregável:** um componente de produto com imagem (ou o aviso "imagem indisponível") e link clicável.
 - **Atende:** RF-13 (CA-13.1).
 - **Verificação:** pytest no componente: a URL do link é igual à da `dim_produto`; sem URL de imagem, aparece o aviso. Checklist manual com 3 produtos reais.
-- **Depende de:** T-34. **Status:** ⬜.
+- **Depende de:** T-34. **Status:** 🔄 (pytest coberto em 2026-12-12; checklist manual pendente).
 
 #### T-36: As 5 perguntas
 - **Entregável:** uma visão por pergunta, com os filtros da T-26 onde a pergunta exigir.
 - **Atende:** RF-12 (CA-12.1), RF-11.
 - **Verificação:** existem 5 visões; um checklist por pergunta (respondida em BRL, em USD e com imagem e link) segue OBJ-01; há um teste de consulta por pergunta com dados sintéticos.
-- **Regras:** texto literal e métricas na spec RF-12 [D] L1; filtros da T-26.
-- **Depende de:** T-34, T-26, T-27. **Status:** ⬜.
+- **Regras:** texto literal e métricas na spec RF-12 [D] L1 (enunciados das perguntas 3 e 5 redefinidos pela aluna em 2026-12-12; a spec RF-12 registra o texto anterior); filtros da T-26.
+- **Depende de:** T-34, T-26, T-27. **Status:** 🔄 (teste por pergunta com dados sintéticos em 2026-12-12; checklist BRL/USD pendente).
 
 #### T-37: Visões entre coleções
 - **Entregável:** leitura somente leitura dos Silvers dos colegas e/ou de `gold_turma/`, tolerante a dados ausentes.
