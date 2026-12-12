@@ -1989,3 +1989,76 @@ Inclua também os ajustes menores apontados (`specs/tasks.md` na T-34/T-36 e `Pi
 - `git check-ignore -v` confirma `.env` e `.pfl/` ignorados, e `.env` não está versionado.
 
 **Gate:** plano de commits apresentado. Aguardando aprovação da aluna antes de qualquer commit, `rebuild-silver` remoto ou publicação de `gold_turma` (sem `git push`).
+
+---
+
+## Etapa 6: commits aprovados, publicador `gold_turma` (E1) e reprocessamento após a coleta das 18h
+
+**Data:** 2026-12-12
+
+**Prompt recebido (literal):**
+
+```text
+Aprovo os 5 commits e a publicação pela E1 recomendada
+```
+
+**Commits** (sem `git push`; antes de cada um, o `pytest` rodou sobre o conteúdo exato do stage):
+
+| Commit | Mensagem | `pytest` |
+|---|---|---|
+| `178e7a8` | `feat(T-38)` contrato `gold_turma` local | 238 |
+| `857d4f1` | `docs(T-36)` enunciados 3 e 5 na spec | 238 |
+| `9f01868` | `feat(T-34)` pokébolas | 238 |
+| `cf8090d` | `feat(T-34)` dashboard | 272 |
+| `13fc59b` | `docs(T-34)` tasks, README e prompts | 272 |
+| `5a2fb9e` | `feat(T-38)` `publish-gold-turma` com PUT condicional | 278 |
+
+**Publicador (E1):** o subcomando `publish-gold-turma` (`src/pfl/gold_turma.py`):
+- revalida o arquivo oficial exportado contra o contrato antes de qualquer rede;
+- grava só `gold_turma/carteira/group_id=24448/carteira.parquet`: `If-None-Match: *` para criar, `unchanged` pelo sha256, `If-Match` no ETag para substituir;
+- nunca apaga e nunca toca `raw/` nem a sensibilidade 0,0;
+- tem 6 testes novos com `moto`.
+
+**Execução real:**
+1. **Coleta das 18:00:** `daily` com código 3, os 4 objetos de `dt=2026-12-12` como `already_exists` e nada regravado (manifesto `2026-12-12_20261212T210002Z-c630654b`).
+2. **`rebuild-silver --read-remote --allow-remote-write`:**
+   - build `083a7d0d31eb6fca`, 28 objetos brutos, `preco_diario` com 7 partições;
+   - lacunas: `ausencia_coleta` 2, `preco_referencia_nulo` 7, `produto_sem_preco` 7, `sem_publicacao` 5;
+   - RustFS: 3 criados, 7 inalterados, 4 substituídos com `If-Match`.
+3. **`build-gold`:** D0 = 04/12, DN = **11/12**; `dim_data` com 8 datas e `fato_carteira_diaria` com 80 linhas. Valores em DN:
+
+   | Carteira | Taxa 0,15 | Taxa 0 |
+   |---|---|---|
+   | selado | R$ 888,71 | R$ 1.018,83 |
+   | cesta_raras | R$ 920,78 | R$ 1.002,58 |
+   | propria | R$ 887,49 | R$ 972,68 |
+   | dolar | R$ 1.008,20 | R$ 1.008,20 |
+   | cdi | R$ 1.002,54 | R$ 1.002,54 |
+
+4. **`export-gold-turma`:** contrato válido, 40 linhas.
+5. **`publish-gold-turma --allow-remote-write`:** `gold_turma/carteira/group_id=24448/carteira.parquet` **created** (sha256 `12dd46e2cb59…`).
+
+**Correção do registro anterior (data do último preço):**
+- Na etapa "ajustes menores e plano de commits", registrei que 12/12 seria a coleta das 00:19 e que 11/12 ficaria como lacuna. **Estava errado.**
+- A silver data o preço pela regra `build_tcgcsv_20h_utc`: a coleta de 03:19 UTC de 12/12 (`dt=2026-12-12`) traz a publicação do TCGCSV de **11/12**, e por isso entra como `data_referencia = 2026-12-11`.
+- Assim, **11/12 tem preço**. O preço de **12/12** (publicação das 20h UTC) **não está no `raw/`**: a coleta das 18h foi barrada pela idempotência da chave `dt=2026-12-12`.
+- A entrega cobre preços de **04/12 a 11/12, com lacuna em 05/12** (`ausencia_coleta`). A PTAX de 05 e 06/12 é a do dia útil anterior, e o CDI de 11/12 ainda não estava publicado na última coleta (`sem_publicacao`).
+- Gravar agora uma coleta com `--date 2026-12-13` traria o preço de 12/12, mas rotularia no `raw/` uma coleta de 12/12 como 13/12. **Não foi feito.**
+
+**Dashboard com a gold nova (BRL):**
+- cabeçalho com DN 11/12, sem preço em 05/12 e com PTAX anterior;
+- Pergunta 1: maior alta Mega Charizard X ex 013/094 +17,64%; maior baixa Ignition Energy −20,24%;
+- Pergunta 2 em DN: selados 100,00 (0,00%) e cartas Double Rare+ 99,90 (−0,10%);
+- Pergunta 4: R$ 5.122,54, Special Illustration Rare com 63,80%, 3 de 214 cartas somam 80%;
+- Pergunta 5: maior retorno Rotom ex 126/094 +5,96% (volatilidade 2,62%).
+
+**Defeito encontrado e corrigido:** a Pergunta 2 mostrava "−0,00%" para um índice logo abaixo de 100.
+- `formatar_pct` e a variação do índice agora mostram "0,00%" quando o valor arredonda para zero.
+- O novo `formatar_pct_sem_sinal` substitui os três `formatar_pct(...)[1:]`, que cortariam um dígito em "0,00%".
+- Teste novo: `test_percentual_que_arredonda_para_zero_nao_mostra_menos_zero`.
+
+**Docs:** `specs/tasks.md` com a T-38 ✅ (publicada) e o README com o comando `publish-gold-turma`.
+
+**Verificação:** `uv run pytest` → 279 passaram. `uv run ruff check .` → sem erros. `uv run ruff format --check .` → 52 arquivos formatados.
+
+**Gate:** aguardando aprovação da aluna para o commit desta etapa (sem `git push`).

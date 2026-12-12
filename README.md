@@ -69,9 +69,10 @@ uv run python -m pfl build-gold        # lê .pfl/silver/CURRENT e grava .pfl/go
 - Tabelas: `dim_produto`, `dim_data`, `fato_mercado_diario`, `fato_preco_diario` (USD e BRL pela PTAX de venda, com o Fechamento anterior em dia sem boletim), `fato_efeitos`, `dim_carteira`, `fato_alocacao`, `fato_carteira_diaria` (cenários `SALE_FEE_RATE` e 0,0) e `carteira_turma` (prévia do contrato RF-18).
 - Regras das carteiras: [ADR-008](docs/adr/ADR-008-fallback-carteira-selado.md) (`selado`), [ADR-009](docs/adr/ADR-009-carteira-propria.md) (`propria`) e [ADR-010](docs/adr/ADR-010-carteira-cesta-raras.md) (`cesta_raras`).
 
-### Contrato da turma e dashboard (estrutura inicial, só local)
+### Contrato da turma e dashboard
 ```bash
 uv run python -m pfl export-gold-turma            # valida e grava .pfl/export/ (não publica)
+uv run python -m pfl publish-gold-turma --allow-remote-write  # publica só gold_turma/carteira/group_id=24448/
 uv run streamlit run src/pfl/dashboard_app.py     # dashboard local (lê .pfl/gold)
 ```
 - `export-gold-turma` lê `.pfl/gold` com DuckDB e valida o contrato RF-18 (6 colunas, `retorno_acumulado = valor_brl/1000 − 1`, 5 carteiras). Grava o oficial (`taxa_venda` 0,15) em `.pfl/export/gold_turma/carteira/group_id=24448/carteira.parquet`, na mesma chave que será publicada, e a sensibilidade 0,0 em `.pfl/export/gold_local/…`, que nunca vai para a turma.

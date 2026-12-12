@@ -72,7 +72,7 @@
 | T-36 | As 5 perguntas | RF-12, RF-11 | T-34, T-26, T-27 | 🔄 5 visões com blocos "Como ler" em 2026-12-12 (enunciados 3 e 5 redefinidos pela aluna); perguntas 3 a 5 só com a PFL até a T-37 |
 | T-37 | Visões entre coleções (Silvers dos colegas) | RF-12, R7 | T-34 | ⚠️ verificar onde ler os dados dos colegas |
 | **Bloco G: turma, auditorias e entrega** | | | | |
-| T-38 | Publicador `gold_turma/carteira/` 🔐 | RF-18 | T-27 a T-29 | 🔄 artefato gerado e validado localmente em 2026-12-12; publicação no RustFS aguarda autorização |
+| T-38 | Publicador `gold_turma/carteira/` 🔐 | RF-18 | T-27 a T-29 | ✅ `publish-gold-turma` publicado no RustFS em 2026-12-12 (40 linhas, D0 04/12, DN 11/12), autorizado pela aluna |
 | T-39 | Auditoria de segredos | RNF-06, RNF-07 | T-08 | ⬜ (recorrente) |
 | T-40 | Auditoria de reprodutibilidade (clone limpo e README) | RNF-04, RNF-14 | T-22, T-34 | ⬜ |
 | T-41 | Etapa 7: ATAM, ADRs e matriz de rastreabilidade | RNF-16, OBJ-07 | T-38 a T-40 | ⬜ |
