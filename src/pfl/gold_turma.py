@@ -1,9 +1,15 @@
 """Artefato `gold_turma/carteira/` da coleção (T-38, preparação local).
 
 Atende spec RF-18 (CA-18.1) e plano §4.6. Lê a gold local com DuckDB, monta o arquivo do
-contrato da turma e o valida **antes** de qualquer publicação. Este módulo só grava no
-disco local; a publicação no RustFS (`gold_turma/carteira/group_id=24448/carteira.parquet`
-no bucket `tcg`) depende de um gate com autorização explícita da aluna.
+contrato da turma e o valida **antes** de qualquer publicação. `exportar` só grava no disco
+local; `publicar` (subcomando `publish-gold-turma`, autorizado pela aluna em 2026-12-12)
+envia o arquivo oficial já exportado para `gold_turma/carteira/group_id=24448/carteira.parquet`
+no bucket configurado:
+
+- revalida o arquivo contra o contrato antes de qualquer acesso à rede;
+- grava só essa chave; nunca apaga, nunca toca `raw/` nem a sensibilidade 0,0;
+- `PUT` com `If-None-Match: *` (criar); se já existe com o mesmo sha256, `unchanged`; se o
+  conteúdo mudou (novo DN), substitui com `If-Match` no ETag lido, sem sobrescrever às cegas.
 
 Contrato [D] L2 (spec RF-18): exatamente 6 colunas e tipos
 `data DATE, group_id INTEGER, carteira VARCHAR, valor_brl DOUBLE, retorno_acumulado DOUBLE,
@@ -14,6 +20,7 @@ local e o dashboard.
 
 from __future__ import annotations
 
+import hashlib
 import io
 import math
 from dataclasses import dataclass
@@ -23,10 +30,12 @@ from pathlib import Path
 import duckdb
 import pyarrow as pa
 import pyarrow.parquet as pq
+from botocore.exceptions import ClientError
 
 from pfl import GROUP_ID
 from pfl.carteiras import CARTEIRAS
 from pfl.gold_io import table_path
+from pfl.raw_writer import metadata_value
 
 CONTRACT_KEY = f"gold_turma/carteira/group_id={GROUP_ID}/carteira.parquet"
 TAXA_OFICIAL = Decimal("0.15")
@@ -152,3 +161,95 @@ def exportar(gold_dir: Path, out_dir: Path = DEFAULT_EXPORT_DIR) -> Exportacao:
         tmp.replace(path)
     datas = oficial.column("data").to_pylist()
     return Exportacao(paths[0], paths[1], oficial.num_rows, min(datas), max(datas))
+
+
+# Publicação no RustFS (T-38) ------------------------------------------------------------
+
+
+class PublicacaoError(RuntimeError):
+    """Falha ao publicar; nada foi sobrescrito sem condição."""
+
+
+@dataclass
+class Publicacao:
+    status: str  # created | unchanged | replaced
+    key: str
+    linhas: int
+    d0: object
+    dn: object
+    sha256: str
+
+
+def _codigo(exc: ClientError) -> tuple[str, str]:
+    code = str(exc.response.get("Error", {}).get("Code", ""))
+    status = str(exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode", ""))
+    return code, status
+
+
+def _precondicao_falhou(exc: ClientError) -> bool:
+    code, status = _codigo(exc)
+    return code in {"PreconditionFailed", "412"} or status == "412"
+
+
+def arquivo_oficial(export_dir: Path = DEFAULT_EXPORT_DIR) -> Path:
+    return export_dir / CONTRACT_KEY
+
+
+def validar_arquivo(path: Path) -> pa.Table:
+    """Lê o Parquet exportado e exige o contrato oficial (0.15); senão `ContratoError`."""
+    if not path.is_file():
+        raise ContratoError(f"{path} não existe; rode export-gold-turma antes")
+    table = pq.read_table(path)
+    erros = validar(table, TAXA_OFICIAL)
+    if erros:
+        raise ContratoError("arquivo fora do contrato: " + "; ".join(erros))
+    return table
+
+
+def publicar(client, bucket: str, export_dir: Path = DEFAULT_EXPORT_DIR) -> Publicacao:
+    """Publica o arquivo oficial exportado na chave do contrato (só ela)."""
+    path = arquivo_oficial(export_dir)
+    table = validar_arquivo(path)  # antes de qualquer rede
+    body = path.read_bytes()
+    digest = hashlib.sha256(body).hexdigest()
+    datas = table.column("data").to_pylist()
+
+    def resultado(status: str) -> Publicacao:
+        return Publicacao(status, CONTRACT_KEY, table.num_rows, min(datas), max(datas), digest)
+
+    def put(**condicao: str) -> None:
+        client.put_object(
+            Bucket=bucket,
+            Key=CONTRACT_KEY,
+            Body=body,
+            Metadata={"sha256": digest},
+            **condicao,
+        )
+
+    try:
+        put(IfNoneMatch="*")
+        return resultado("created")
+    except ClientError as exc:
+        if not _precondicao_falhou(exc):
+            code, status = _codigo(exc)
+            raise PublicacaoError(f"falha ao publicar {CONTRACT_KEY}: {code or status}") from None
+    head = client.head_object(Bucket=bucket, Key=CONTRACT_KEY)
+    if metadata_value(head, "sha256") == digest:
+        return resultado("unchanged")
+    etag = head.get("ETag")
+    if not etag:
+        raise PublicacaoError(f"{CONTRACT_KEY}: ETag ausente; nada foi sobrescrito")
+    try:
+        put(IfMatch=etag)
+    except ClientError as exc:
+        code, status = _codigo(exc)
+        if _precondicao_falhou(exc):
+            raise PublicacaoError(
+                f"{CONTRACT_KEY} mudou durante a publicação (If-Match falhou); nada foi sobrescrito"
+            ) from None
+        if code == "NotImplemented" or status == "501":
+            raise PublicacaoError(
+                f"{CONTRACT_KEY}: o servidor não suporta If-Match; nada foi sobrescrito"
+            ) from None
+        raise PublicacaoError(f"falha ao substituir {CONTRACT_KEY}: {code or status}") from None
+    return resultado("replaced")

@@ -103,3 +103,132 @@ def test_cli_export_gold_turma_so_local(gold, tmp_path):
     assert main(vazio, settings_loader=proibido, client_factory=proibido, out=io.StringIO()) == (
         EXIT_FAILURE
     )
+
+
+# Publicação no RustFS (T-38) com S3 simulado (moto), sem rede -----------------------------
+
+
+class ClienteVigiado:
+    """Repassa ao moto, registra cada PUT e falha em apagar/copiar ou chave fora do contrato."""
+
+    def __init__(self, s3, falha_if_match=None):
+        self._s3 = s3
+        self.puts = []
+        self._falha = falha_if_match
+
+    def __getattr__(self, nome):
+        if nome.startswith(("delete", "copy")):
+            raise AssertionError(f"chamada proibida: {nome}")
+        return getattr(self._s3, nome)
+
+    def put_object(self, **kw):
+        assert kw["Key"] == CONTRACT_KEY  # só a chave do contrato
+        assert ("IfNoneMatch" in kw) != ("IfMatch" in kw)  # sempre condicional
+        self.puts.append({k: v for k, v in kw.items() if k != "Body"})
+        if "IfMatch" in kw and self._falha:
+            from botocore.exceptions import ClientError
+
+            raise ClientError(self._falha, "PutObject")
+        return self._s3.put_object(**kw)
+
+
+def _chaves(s3):
+    return sorted(o["Key"] for o in s3.list_objects_v2(Bucket="tcg").get("Contents", []))
+
+
+def test_publica_cria_e_reexecucao_fica_inalterada(gold, tmp_path, s3):
+    from pfl.gold_turma import publicar
+
+    s3.put_object(Bucket="tcg", Key="raw/x/dt=2026-12-04/a.json", Body=b"bruto")
+    exportar(gold, tmp_path / "export")
+    cliente = ClienteVigiado(s3)
+    pub = publicar(cliente, "tcg", tmp_path / "export")
+    assert pub.status == "created" and pub.key == CONTRACT_KEY and pub.linhas == 20
+    assert cliente.puts[0]["IfNoneMatch"] == "*"
+    corpo = s3.get_object(Bucket="tcg", Key=CONTRACT_KEY)["Body"].read()
+    assert corpo == (tmp_path / "export" / CONTRACT_KEY).read_bytes()
+    assert publicar(cliente, "tcg", tmp_path / "export").status == "unchanged"
+    assert len(cliente.puts) == 2  # a 2ª tentativa só criaria; nada regravado
+    assert _chaves(s3) == [CONTRACT_KEY, "raw/x/dt=2026-12-04/a.json"]
+    assert s3.get_object(Bucket="tcg", Key="raw/x/dt=2026-12-04/a.json")["Body"].read() == b"bruto"
+
+
+def test_novo_dn_substitui_com_if_match(gold, tmp_path, s3):
+    from pfl.gold_turma import publicar
+
+    s3.put_object(Bucket="tcg", Key=CONTRACT_KEY, Body=b"versao antiga")
+    etag = s3.head_object(Bucket="tcg", Key=CONTRACT_KEY)["ETag"]
+    exportar(gold, tmp_path / "export")
+    cliente = ClienteVigiado(s3)
+    assert publicar(cliente, "tcg", tmp_path / "export").status == "replaced"
+    assert cliente.puts[-1]["IfMatch"] == etag
+
+
+@pytest.mark.parametrize(
+    ("erro", "mensagem"),
+    [
+        ({"Error": {"Code": "PreconditionFailed"}}, "If-Match falhou"),
+        ({"Error": {"Code": "NotImplemented"}}, "não suporta If-Match"),
+    ],
+)
+def test_falha_do_if_match_nao_sobrescreve(gold, tmp_path, s3, erro, mensagem):
+    from pfl.gold_turma import PublicacaoError, publicar
+
+    s3.put_object(Bucket="tcg", Key=CONTRACT_KEY, Body=b"versao antiga")
+    exportar(gold, tmp_path / "export")
+    with pytest.raises(PublicacaoError, match=mensagem):
+        publicar(ClienteVigiado(s3, falha_if_match=erro), "tcg", tmp_path / "export")
+    assert s3.get_object(Bucket="tcg", Key=CONTRACT_KEY)["Body"].read() == b"versao antiga"
+
+
+def test_arquivo_fora_do_contrato_nao_chega_a_rede(gold, tmp_path):
+    from pfl.gold_turma import publicar
+
+    class SemRede:
+        def __getattr__(self, nome):
+            raise AssertionError(f"rede acessada: {nome}")
+
+    with pytest.raises(ContratoError, match="export-gold-turma"):
+        publicar(SemRede(), "tcg", tmp_path / "vazio")
+    exp = exportar(gold, tmp_path / "export")
+    tabela = pq.read_table(exp.oficial)
+    adulterada = tabela.set_column(
+        tabela.schema.get_field_index("taxa_venda"),
+        "taxa_venda",
+        pa.array([0.0] * tabela.num_rows, pa.float64()),
+    )
+    pq.write_table(adulterada, exp.oficial)
+    with pytest.raises(ContratoError, match="taxa_venda"):
+        publicar(SemRede(), "tcg", tmp_path / "export")
+
+
+def test_cli_publish_exige_autorizacao_e_publica(settings_env, gold, tmp_path, s3):
+    from pfl.config import load_settings
+
+    exportar(gold, tmp_path / "export")
+    chamadas = []
+
+    def rodar(argv):
+        out = io.StringIO()
+
+        def fabrica(_settings):
+            chamadas.append(1)
+            return ClienteVigiado(s3)
+
+        code = main(
+            argv,
+            settings_loader=lambda: load_settings(env_file=None),
+            client_factory=fabrica,
+            out=out,
+        )
+        return code, out.getvalue()
+
+    args = ["publish-gold-turma", "--export-dir", str(tmp_path / "export")]
+    code, out = rodar(args)
+    assert code == 2 and chamadas == [] and "--allow-remote-write" in out
+    assert "contrato válido: 20 linhas" in out and _chaves(s3) == []
+    code, out = rodar([*args, "--allow-remote-write"])
+    assert code == EXIT_OK and f"{CONTRACT_KEY} created" in out
+    assert "fake-secret" not in out and "fake-access" not in out
+    code, out = rodar(["publish-gold-turma", "--export-dir", str(tmp_path / "x")])
+    assert code == EXIT_FAILURE and "export-gold-turma" in out

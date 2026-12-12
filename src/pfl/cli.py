@@ -39,7 +39,16 @@ from pfl.config import ConfigError, Settings, load_settings
 from pfl.gold import GoldError, current_silver_dir, load_silver
 from pfl.gold_io import DEFAULT_GOLD_DIR, build_gold
 from pfl.gold_io import write_local as write_gold_local
-from pfl.gold_turma import CONTRACT_KEY, DEFAULT_EXPORT_DIR, ContratoError, exportar
+from pfl.gold_turma import (
+    CONTRACT_KEY,
+    DEFAULT_EXPORT_DIR,
+    ContratoError,
+    PublicacaoError,
+    arquivo_oficial,
+    exportar,
+    publicar,
+    validar_arquivo,
+)
 from pfl.http import HttpClient, UrllibHttpClient
 from pfl.raw_layout import RawLayout, RunManifest, Source, TargetOutcome, collection_date
 from pfl.raw_writer import RawWriter
@@ -134,6 +143,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     turma.add_argument("--gold-dir", type=Path, default=DEFAULT_GOLD_DIR)
     turma.add_argument("--out-dir", type=Path, default=DEFAULT_EXPORT_DIR)
+
+    pub = sub.add_parser(
+        "publish-gold-turma",
+        help="publica no RustFS o contrato gold_turma/carteira já exportado (só essa chave)",
+    )
+    pub.add_argument(
+        "--allow-remote-write",
+        action="store_true",
+        help="autoriza a escrita no RustFS (sem ele: só valida e mostra o plano)",
+    )
+    pub.add_argument("--export-dir", type=Path, default=DEFAULT_EXPORT_DIR)
     return parser
 
 
@@ -361,6 +381,32 @@ def run_export_gold_turma(args: argparse.Namespace, *, out: TextIO) -> int:
     return EXIT_OK
 
 
+def run_publish_gold_turma(
+    args: argparse.Namespace,
+    settings: Settings,
+    *,
+    client_factory: Callable[[Settings], Any],
+    out: TextIO,
+) -> int:
+    try:
+        table = validar_arquivo(arquivo_oficial(args.export_dir))
+    except ContratoError as exc:
+        print(f"erro: {exc}", file=out)
+        return EXIT_FAILURE
+    datas = table.column("data").to_pylist()
+    print(f"contrato válido: {table.num_rows} linhas, D0={min(datas)}, DN={max(datas)}", file=out)
+    if not args.allow_remote_write:
+        print(f"  plano: publicar {CONTRACT_KEY} (use --allow-remote-write para gravar)", file=out)
+        return EXIT_USAGE
+    try:
+        pub = publicar(client_factory(settings), settings.rustfs_bucket, args.export_dir)
+    except (ContratoError, PublicacaoError) as exc:
+        print(f"erro: {exc}", file=out)
+        return EXIT_FAILURE
+    print(f"  RustFS: {pub.key} {pub.status} (sha256 {pub.sha256[:12]}…)", file=out)
+    return EXIT_OK
+
+
 def run_schedule_command(
     out: TextIO,
     *,
@@ -448,4 +494,6 @@ def main(
         return run_rebuild_silver(args, settings, client_factory=client_factory, out=out)
     if args.command == "build-gold":
         return run_build_gold(args, settings, out=out)
+    if args.command == "publish-gold-turma":
+        return run_publish_gold_turma(args, settings, client_factory=client_factory, out=out)
     return run_storage_check(args, settings, client_factory=client_factory, out=out)
