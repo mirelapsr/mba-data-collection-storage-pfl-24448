@@ -2062,3 +2062,35 @@ Aprovo os 5 commits e a publicação pela E1 recomendada
 **Verificação:** `uv run pytest` → 279 passaram. `uv run ruff check .` → sem erros. `uv run ruff format --check .` → 52 arquivos formatados.
 
 **Gate:** aguardando aprovação da aluna para o commit desta etapa (sem `git push`).
+
+
+---
+
+## Etapa 6: commits 7 e 8 e auditoria de segredos (T-39)
+
+**Data:** 2026-12-12
+
+**Prompt recebido (literal):**
+
+> aprovo os commits e fix
+
+**Commits:** `48a880f` fix(T-34): evita -0,00% nos percentuais do dashboard [RF-12]; `69d1b3e` data(T-22): registra reprocessamento ate 11/12 e publicacao da gold_turma [RF-07] [RF-18]. O snapshot do índice do primeiro commit passou nos 279 testes. Sem `git push`.
+
+**Auditoria T-39 (somente leitura, sem abrir o `.env`):**
+
+- `git check-ignore -v .env` → `.gitignore:2`; `.pfl/` → `.gitignore:30`.
+- `git log --all --oneline -- .env` → vazio.
+- `.env.example` → `RUSTFS_ACCESS_KEY` e `RUSTFS_SECRET_KEY` vazias; os demais campos preenchidos são configuração não sensível.
+- Busca de padrões (chave AWS, chave privada, senha literal) no conteúdo rastreado e no histórico → nenhum segredo; o único achado é `src/pfl/storage.py:37`, que lê a chave das configurações (`get_secret_value()`), sem valor literal.
+- Log de `uv run pytest -q -rA` (279 passaram) → os nomes `RUSTFS_*_KEY` aparecem só como parâmetros de teste, sem valores.
+
+**Arquivos alterados:** `specs/tasks.md` (T-39 🔄) e `docs/prompts.md`.
+
+**Prompt seguinte (literal):**
+
+> aprovo tudo
+
+- gitleaks 8.30.1 instalado via `winget install --id Gitleaks.Gitleaks`.
+- `gitleaks git . --redact` (só o histórico do Git, sem ler o `.env` da árvore de trabalho) → **0 achados em 31 commits**.
+
+**Gate:** T-39 aprovada (4 de 4 verificações). Reexecutar no commit final da T-42.

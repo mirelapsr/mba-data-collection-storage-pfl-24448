@@ -73,7 +73,7 @@
 | T-37 | Visões entre coleções (Silvers dos colegas) | RF-12, R7 | T-34 | ⚠️ verificar onde ler os dados dos colegas |
 | **Bloco G: turma, auditorias e entrega** | | | | |
 | T-38 | Publicador `gold_turma/carteira/` 🔐 | RF-18 | T-27 a T-29 | ✅ `publish-gold-turma` publicado no RustFS em 2026-12-12 (40 linhas, D0 04/12, DN 11/12), autorizado pela aluna |
-| T-39 | Auditoria de segredos | RNF-06, RNF-07 | T-08 | ⬜ (recorrente) |
+| T-39 | Auditoria de segredos | RNF-06, RNF-07 | T-08 | ✅ (recorrente; reexecutar no commit final) |
 | T-40 | Auditoria de reprodutibilidade (clone limpo e README) | RNF-04, RNF-14 | T-22, T-34 | ⬜ |
 | T-41 | Etapa 7: ATAM, ADRs e matriz de rastreabilidade | RNF-16, OBJ-07 | T-38 a T-40 | ⬜ |
 | T-42 | Entrega final (repositório público e formulário) 🔐 | RNF-15, OBJ-08 | T-41 | ⬜ (até 12/12, 23h59) |
@@ -378,7 +378,8 @@
   - `git log --all --oneline -- .env` sai vazio;
   - a varredura do gitleaks (H23) acha 0 segredos;
   - uma busca nos logs de teste pelos nomes `RUSTFS_ACCESS_KEY` e `RUSTFS_SECRET_KEY` não acha valores, só nomes.
-- **Depende de:** T-08. **Status:** ⬜.
+- **Resultado em 2026-12-12 (commit `69d1b3e`):** `.env` e `.pfl/` ignorados (`.gitignore:2` e `:30`); `git log --all -- .env` vazio; `.env.example` só com nomes e chaves vazias; busca de padrões de chave no conteúdo e no histórico sem achados; log do `pytest -rA` (279 testes) só com nomes das variáveis, sem valores. `gitleaks git . --redact` (v8.30.1, instalado com autorização da aluna) → 0 achados em 31 commits.
+- **Depende de:** T-08. **Status:** ✅ (reexecutar no commit final).
 
 #### T-40: Auditoria de reprodutibilidade
 - **Entregável:** o README com os comandos de coleta, reconstrução, gold, simulação, testes e dashboard, validado num clone limpo.
