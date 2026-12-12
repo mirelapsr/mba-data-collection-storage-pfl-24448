@@ -466,3 +466,37 @@ def test_duckdb_le_a_gold_sem_chaves_orfas_ca_08_1(tmp_path):
             WHERE data = DATE '2026-12-04' AND taxa_venda = 0 AND carteira = 'cdi'"""
     ).fetchall()
     assert valor_d0 == [("cdi", D("1000.000000"))]
+
+
+def test_cli_build_gold_usa_sale_fee_rate_da_configuracao_ca_17_2(
+    settings_env, tmp_path, monkeypatch
+):
+    import pyarrow.parquet as pq
+
+    import pfl.cli
+    from pfl.gold_io import table_path
+
+    monkeypatch.setenv("SALE_FEE_RATE", "0.10")  # valor fictício de teste
+    monkeypatch.setattr(pfl.cli, "current_silver_dir", lambda path: path)
+    monkeypatch.setattr(pfl.cli, "load_silver", lambda _path: silver_sintetica())
+
+    def proibido(*_a, **_k):
+        raise AssertionError("build-gold não pode acessar rede nem RustFS")
+
+    monkeypatch.setattr(urllib.request, "urlopen", proibido)
+    out = io.StringIO()
+    gold = tmp_path / "gold"
+    code = main(
+        ["build-gold", "--repo-root", str(REPO), "--out-dir", str(gold)],
+        settings_loader=lambda: load_settings(env_file=None),
+        client_factory=proibido,
+        out=out,
+    )
+    assert code == 0, out.getvalue()
+    taxas = set(
+        pq.read_table(table_path(gold, "fato_carteira_diaria")).column("taxa_venda").to_pylist()
+    )
+    assert taxas == {D("0.10"), D("0")}  # com taxa = parâmetro; sem taxa = 0
+    turma = pq.read_table(table_path(gold, "carteira_turma")).column("taxa_venda").to_pylist()
+    assert set(turma) == {0.10}
+    assert "selado: ok" in out.getvalue() and "propria: ok" in out.getvalue()

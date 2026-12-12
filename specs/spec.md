@@ -5,7 +5,7 @@
 > Este documento define **o quê** o sistema deve fazer e com que qualidade. **Como** fazer (arquitetura, C4, bibliotecas, nomes de tabelas e módulos) fica para o `specs/plan.md` (Etapa 4).
 > Convenções do texto: **[F]** marca fato com origem, **[D]** marca decisão consolidada na T-06 (origem: diretrizes da disciplina consolidadas pela aluna em 2026-12-05, registro em [docs/prompts.md](../docs/prompts.md)), **[H]** marca `hipótese, validação pendente` e **[L]** marca `LACUNA`.
 > **Revisão T-07 (2026-12-05):** as lacunas e hipóteses respondidas na T-06 foram incorporadas ao texto e movidas para a §4. Continua aberto, por decisão, **apenas o ADR-009** (carteira `propria`). A §4.4 lista o que ainda depende de dado ou de ADR sem bloquear a `silver/`.
-> **Revisão de 2026-12-08:** ADR-008 (fallback do `selado`) e ADR-009 (carteira `propria`) escritos e aprovados pela aluna ([docs/adr/](../docs/adr/)). Nenhum ADR de carteira continua aberto.
+> **Revisão de 2026-12-08:** ADR-008 (fallback do `selado`) e ADR-009 (carteira `propria`) escritos e aprovados pela aluna ([docs/adr/](../docs/adr/)). Nenhum ADR de carteira continua aberto. **2026-12-12:** a regra da `cesta_raras` ([D] P08) foi formalizada no [ADR-010](../docs/adr/ADR-010-carteira-cesta-raras.md).
 
 ---
 
@@ -275,7 +275,7 @@ Apagar a `silver/` para testar é permitido. Apagar `raw/` nunca é (AGENTS.md �
 | Carteira | Regra | Origem / pendência |
 |---|---|---|
 | `selado` | Compra de **booster box em unidades inteiras** pelo preço convertido para BRL no D0 (`market_price × PTAX_venda`). A sobra fica em caixa rendendo CDI. Se não houver booster box com preço válido no D0 ou se R$ 1.000 não comprarem nem uma unidade, aplica-se um **fallback documentado em ADR-008** | [F] prompt da Etapa 3. Booster box = `productId 654137` "Phantasmal Flames Booster Box" [F] L20. **Atenção:** no build de 04/12 o preço era US$ 369,16 × 5,6934 ≈ R$ 2.101,77, acima de R$ 1.000. Fallback **[D] ADR-008** (aprovado em 2026-12-08): o selado elegível de maior valor em BRL que caiba em R$ 1.000 em D0, em unidades inteiras, sobra no caixa; em D0 = 04/12, 1 Elite Trainer Box (`654136`, R$ 848,999808) e caixa R$ 151,000192 |
-| `cesta_raras` | R$ 100,00 em D0 para **cada uma das 10 cartas de maior `market_price` em D0**, em unidades inteiras. A sobra de cada R$ 100,00 fica em caixa rendendo 100% do CDI. **Sem rebalanceamento** | [D] L10 (P08). Desempate e unidade de carta: plano §4.5 |
+| `cesta_raras` | R$ 100,00 em D0 para **cada uma das 10 cartas de maior `market_price` em D0**, em unidades inteiras. A sobra de cada R$ 100,00 fica em caixa rendendo 100% do CDI. **Sem rebalanceamento** | [D] L10 (P08), formalizada no **ADR-010** (2026-12-12): pares `productId` + `subTypeName` sem selados nem Code Cards, desempate por `productId` e `subTypeName`; em D0 = 04/12, caixa inicial R$ 456,109498 |
 | `propria` | Estratégia livre da aluna, justificada e registrada no **ADR-009 antes do primeiro cálculo automatizado** (RF-16) | [F] AGENTS.md §1.5. **[D] ADR-009** (aprovado em 2026-12-08): 6 cartas prioridade (Mega Charizard X ex 125/094, 130/094 e 109/094, Toxtricity 103/094, Nymble 096/094, Zacian 100/094), cota igual entre as elegíveis em D0, unidades inteiras, sobra no CDI, sem rebalanceamento |
 | `dolar` | R$ 1.000 convertidos em USD pela PTAX de **venda** do D0 e avaliados todo dia pela PTAX de **compra**. Sem taxa de venda e sem outro custo além do spread compra/venda | [D] P09, P10, H15 |
 | `cdi` | R$ 1.000 rendendo o CDI diário (série 12) de D0 a DN, composto só em dias úteis | [D] L18 |

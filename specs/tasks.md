@@ -54,16 +54,16 @@
 | T-21 | Registro de lacunas | RF-19 | T-20 | ✅ |
 | T-22 | `rebuild-silver`: comando único, atômico e determinístico | RF-07, RNF-04, RNF-05 | T-20, T-21 | ✅ (padrão da turma adotado e publicado em 2026-12-08; gate aprovado) |
 | **Bloco D: `gold/`** | | | | |
-| T-23 | Dimensões e fatos base em esquema estrela (DuckDB) | RF-08 | T-22 | 🔄 base implementada em 2026-12-08 (gate pendente); consulta DuckDB sem órfãos coberta (duckdb 2.0.1) |
-| T-24 | Conversão USD→BRL pela PTAX | RF-09 | T-23 | 🔄 base implementada em 2026-12-08 (gate pendente) |
-| T-25 | Decomposição em efeitos carta, câmbio e cruzado | RF-10 | T-24 | 🔄 base implementada em 2026-12-08 (gate pendente) |
-| T-26 | Filtros de US$ 1 e US$ 5 e exclusão de Code Card | RF-11 | T-23 | 🔄 base implementada em 2026-12-08 (gate pendente) |
+| T-23 | Dimensões e fatos base em esquema estrela (DuckDB) | RF-08 | T-22 | ✅ gate aprovado em 2026-12-12 (esquema estrela em Parquet; DuckDB sem órfãos) |
+| T-24 | Conversão USD→BRL pela PTAX | RF-09 | T-23 | ✅ gate aprovado em 2026-12-12 (CA-09.1 a 09.3; `sem_ptax` marca o BRL nulo) |
+| T-25 | Decomposição em efeitos carta, câmbio e cruzado | RF-10 | T-24 | ✅ gate aprovado em 2026-12-12 (CA-10.1 e 10.2) |
+| T-26 | Filtros de US$ 1 e US$ 5 e exclusão de Code Card | RF-11 | T-23 | ✅ gate aprovado em 2026-12-12 (CA-11.1 e 11.2) |
 | **Bloco E: carteiras de R$ 1.000** | | | | |
-| T-27 | Motor de simulação, caixa rendendo CDI e carteiras `cdi` e `dolar` | RF-15 | T-24 | 🔄 base implementada em 2026-12-08 (gate pendente) |
-| T-28 | Taxa de venda: parâmetro e cenários com e sem taxa | RF-17 | T-27 | 🔄 base implementada em 2026-12-08 (gate pendente) |
+| T-27 | Motor de simulação, caixa rendendo CDI e carteiras `cdi` e `dolar` | RF-15 | T-24 | ✅ gate aprovado em 2026-12-12 (simulação dentro de `build-gold`) |
+| T-28 | Taxa de venda: parâmetro e cenários com e sem taxa | RF-17 | T-27 | ✅ gate aprovado em 2026-12-12 (CA-17.1 e 17.2 via `SALE_FEE_RATE`) |
 | T-29 | Carteira `selado` (booster box inteira e fallback por ADR-008) | RF-15 | T-27, T-28 | ✅ (ADR-008 aprovado; fallback para a Elite Trainer Box 654136 em D0) |
-| T-30 | Carteira `cesta_raras` | RF-15 | T-27, T-28 | 🔄 base implementada em 2026-12-08 (gate pendente); ADR-010 na T-41 |
-| T-31 | Bloqueio da `propria` sem ADR | RF-16 (CA-16.1) | T-27 | 🔄 base implementada em 2026-12-08 (gate pendente) |
+| T-30 | Carteira `cesta_raras` | RF-15 | T-27, T-28 | ✅ gate aprovado em 2026-12-12 (ADR-010) |
+| T-31 | Bloqueio da `propria` sem ADR | RF-16 (CA-16.1) | T-27 | ✅ gate aprovado em 2026-12-12 (CA-16.1) |
 | T-32 | ADR-009 da carteira `propria` (escrito e aprovado pela aluna) | RF-16, OBJ-03 | T-31 | ✅ (regra da aluna em 2026-12-08) |
 | T-33 | Implementação da carteira `propria` | RF-15, RF-16 (CA-16.2) | T-32 | ✅ (CA-16.2: commit do ADR antes do código) |
 | **Bloco F: dashboard** | | | | |
@@ -244,7 +244,7 @@
 - **Atende:** RF-08 (CA-08.1); E04, E18. **ADR:** ADR-003.
 - **Verificação:** pytest: uma consulta DuckDB junta os fatos com as dimensões e encontra 0 chaves órfãs (CA-08.1); a mesma silver gera a mesma gold (RNF-05, comparação por hash).
 - **Pendências:** tipo e raridade em `dim_produto` dependem de L15, L20 e da T-12.
-- **Depende de:** T-22. **Status:** 🔄 base implementada em 2026-12-08 (gate pendente): `src/pfl/gold.py`, `src/pfl/gold_io.py`, `src/pfl/carteiras.py`; testes em `tests/test_gold.py` e `tests/test_carteiras.py`. Junção sem chaves órfãs e determinismo por bytes testados em Python, e a consulta pelo DuckDB (duckdb 2.0.1, autorizado em 2026-12-08) encontra 0 órfãos (CA-08.1).
+- **Depende de:** T-22. **Status:** ✅ gate aprovado em 2026-12-12. Junção sem chaves órfãs (Python e DuckDB) e determinismo por bytes cobertos por pytest. Código: `src/pfl/gold.py`, `src/pfl/gold_io.py`, `src/pfl/carteiras.py`; testes em `tests/test_gold.py` e `tests/test_carteiras.py`.
 
 #### T-24: Conversão USD→BRL pela PTAX
 - **Entregável:** preço em BRL, PTAX usada, data do boletim e flag "PTAX anterior" em `fato_preco_diario`.
@@ -254,7 +254,7 @@
   2. Sábado: usa a PTAX de D−1 com a flag marcada (CA-09.2).
   3. Sem boletim anterior: BRL nulo e lacuna registrada (CA-09.3).
 - **Regra [D] P10:** boletim de Fechamento, cotação de venda; dia sem boletim usa o Fechamento anterior por `ASOF JOIN`, nunca futuro.
-- **Depende de:** T-23. **Status:** 🔄 base implementada em 2026-12-08 (gate pendente); critérios cobertos por pytest (`src/pfl/gold.py`, `src/pfl/gold_io.py`, `src/pfl/carteiras.py`; testes em `tests/test_gold.py` e `tests/test_carteiras.py`).
+- **Depende de:** T-23. **Status:** ✅ gate aprovado em 2026-12-12. CA-09.1 a CA-09.3 cobertos por pytest; o BRL nulo sem boletim anterior fica marcado em `fato_preco_diario.sem_ptax` (lacuna, nunca estimado). Código: `src/pfl/gold.py`, `src/pfl/gold_io.py`, `src/pfl/carteiras.py`; testes em `tests/test_gold.py` e `tests/test_carteiras.py`.
 
 #### T-25: Decomposição em efeitos carta, câmbio e cruzado
 - **Entregável:** `fato_efeitos` por produto e por par de datas, com aritmética Decimal.
@@ -263,14 +263,14 @@
   1. O caso sintético do CA-10.1 dá `r_usd` 0,20, `r_cambio` 0,10, cruzado 0,02 e `r_brl` 0,32 (em R$: 10,00 / 5,00 / 1,00 e total 16,00).
   2. Teste de propriedade: a soma dos efeitos é igual ao total, dentro da tolerância, em pares aleatórios (CA-10.2).
 - **Regra [D] P11:** `r_brl = r_usd + r_cambio + r_usd · r_cambio`; tolerância 0,01 (plano E13).
-- **Depende de:** T-24. **Status:** 🔄 base implementada em 2026-12-08 (gate pendente); critérios cobertos por pytest (`src/pfl/gold.py`, `src/pfl/gold_io.py`, `src/pfl/carteiras.py`; testes em `tests/test_gold.py` e `tests/test_carteiras.py`).
+- **Depende de:** T-24. **Status:** ✅ gate aprovado em 2026-12-12. CA-10.1 e CA-10.2 (500 pares aleatórios) cobertos por pytest. Código: `src/pfl/gold.py`, `src/pfl/gold_io.py`, `src/pfl/carteiras.py`; testes em `tests/test_gold.py` e `tests/test_carteiras.py`.
 
 #### T-26: Filtros de US$ 1 e US$ 5 e exclusão de Code Card
 - **Entregável:** funções ou visões de consulta com o filtro de preço mínimo (limite e regra de borda parametrizados) e a exclusão de Code Card.
 - **Atende:** RF-11 (CA-11.1, CA-11.2).
 - **Verificação:** pytest com o conjunto sintético do CA-11.1: o Code Card fica fora; o resultado do filtro de US$ 5 é subconjunto do de US$ 1 (CA-11.2); há testes nas bordas 1,00 e 5,00 conforme a regra configurada.
 - **Regra [D] P12:** corte estrito em D0, `> US$ 1` na Pergunta 1 e `> US$ 5` na Pergunta 5; Code Card por `Rarity == "Code Card"` [F].
-- **Depende de:** T-23. **Status:** 🔄 base implementada em 2026-12-08 (gate pendente); critérios cobertos por pytest (`src/pfl/gold.py`, `src/pfl/gold_io.py`, `src/pfl/carteiras.py`; testes em `tests/test_gold.py` e `tests/test_carteiras.py`).
+- **Depende de:** T-23. **Status:** ✅ gate aprovado em 2026-12-12. CA-11.1 e CA-11.2, com bordas 1,00 e 5,00, cobertos por pytest. Código: `src/pfl/gold.py`, `src/pfl/gold_io.py`, `src/pfl/carteiras.py`; testes em `tests/test_gold.py` e `tests/test_carteiras.py`.
 
 ### Bloco E: carteiras de R$ 1.000
 
@@ -283,7 +283,7 @@
   3. A carteira `dolar` reconverte pela PTAX diária.
   4. Sem `--d0`/`--dn`, D0 é a primeira data de referência com preços e DN a última com dados; sem nenhum dado, a execução falha com mensagem clara.
 - **Regras [D]:** D0/DN (P07); CDI % a.d. composto em dias úteis (L18); `dolar` compra pela PTAX de venda e é avaliada pela de compra, sem outro custo (P09, P10).
-- **Depende de:** T-24. **Status:** 🔄 base implementada em 2026-12-08 (gate pendente); critérios cobertos por pytest (`src/pfl/gold.py`, `src/pfl/gold_io.py`, `src/pfl/carteiras.py`; testes em `tests/test_gold.py` e `tests/test_carteiras.py`).
+- **Depende de:** T-24. **Status:** ✅ gate aprovado em 2026-12-12. Critérios 1 a 4 cobertos por pytest. Desvio registrado: a simulação roda dentro do subcomando `build-gold` (que grava `dim_carteira` e `fato_carteira_diaria` com `--d0`/`--dn`), sem um subcomando `simulate` separado. Código: `src/pfl/gold.py`, `src/pfl/gold_io.py`, `src/pfl/carteiras.py`; testes em `tests/test_gold.py` e `tests/test_carteiras.py`.
 
 #### T-28: Taxa de venda e cenários com e sem taxa
 - **Entregável:** avaliação de liquidação diária em dois cenários, `taxa_venda` 0,15 (lendo `SALE_FEE_RATE`) e 0,0.
@@ -292,7 +292,7 @@
   1. Um valor de V gera o líquido V×(1−0,15) no cenário com taxa e V no cenário sem taxa (CA-17.1).
   2. Com `SALE_FEE_RATE=0.10` fictício, o cenário com taxa usa 0,10 e o sem taxa continua em 0 (CA-17.2).
 - **Regra [D] P09:** taxa só na venda bruta de cartas e selados; compra sem taxa; `dolar` e `cdi` isentas.
-- **Depende de:** T-27. **Status:** 🔄 base implementada em 2026-12-08 (gate pendente); critérios cobertos por pytest (`src/pfl/gold.py`, `src/pfl/gold_io.py`, `src/pfl/carteiras.py`; testes em `tests/test_gold.py` e `tests/test_carteiras.py`).
+- **Depende de:** T-27. **Status:** ✅ gate aprovado em 2026-12-12. CA-17.1 e CA-17.2 cobertos por pytest; o CA-17.2 passa pela configuração (`SALE_FEE_RATE=0.10` fictício no teste do CLI). Código: `src/pfl/gold.py`, `src/pfl/gold_io.py`, `src/pfl/carteiras.py`; testes em `tests/test_gold.py` e `tests/test_carteiras.py`.
 
 #### T-29: Carteira `selado`
 - **Entregável:** compra de `floor(1000 / X)` booster boxes no D0, com a sobra em caixa. Se não houver booster box válida, ou se X > 1.000, aplica o fallback do ADR-008. Se o ADR-008 não existir, a execução falha.
@@ -305,17 +305,17 @@
 - **Depende de:** T-27, T-28. **Status:** ✅ 2026-12-08. ADR-008 aprovado; sem ele, a execução real falhou com "fallback requer ADR-008" (CA-15.3); com ele, D0 = 04/12 compra 1 Elite Trainer Box (`654136`) e deixa R$ 151,000192 em caixa, com `fallback_usado`. Testes em `tests/test_carteiras.py`.
 
 #### T-30: Carteira `cesta_raras`
-- **Entregável:** montagem da cesta [D] P08: R$ 100,00 para cada uma das 10 cartas de maior `market_price` em D0, em unidades inteiras, sobra no caixa rendendo CDI, sem rebalanceamento. A regra é registrada no ADR-010 na T-41.
+- **Entregável:** montagem da cesta [D] P08: R$ 100,00 para cada uma das 10 cartas de maior `market_price` em D0, em unidades inteiras, sobra no caixa rendendo CDI, sem rebalanceamento. A regra está no ADR-010 (2026-12-12).
 - **Atende:** RF-15. **ADR:** ADR-010 (critério da cesta).
 - **Verificação:** pytest: a cesta montada com dados sintéticos segue exatamente o critério do ADR-010; o valor no D0 é R$ 1.000,00 (ativos mais caixa).
 - **Verificação adicional:** CA-15.5 da spec.
-- **Depende de:** T-27, T-28. **Status:** 🔄 base implementada em 2026-12-08 (gate pendente); CA-15.5 coberto por pytest. Em D0 = 04/12, as 3 cartas mais caras recebem 0 unidades (preço acima de R$ 100).
+- **Depende de:** T-27, T-28. **Status:** ✅ gate aprovado em 2026-12-12. Regra formalizada no [ADR-010](../docs/adr/ADR-010-carteira-cesta-raras.md); CA-15.5 coberto por pytest. Em D0 = 04/12, as 3 cartas mais caras recebem 0 unidades e o caixa inicial é R$ 456,109498. Código: `src/pfl/gold.py`, `src/pfl/gold_io.py`, `src/pfl/carteiras.py`; testes em `tests/test_gold.py` e `tests/test_carteiras.py`.
 
 #### T-31: Bloqueio da `propria` sem ADR
 - **Entregável:** uma verificação no simulador. Sem o arquivo do ADR-009 aprovado, a `propria` sai com status "bloqueada: ADR ausente" e as outras 4 carteiras continuam sendo simuladas. **Esta tarefa não implementa nenhuma lógica de estratégia.**
 - **Atende:** RF-16 (CA-16.1).
 - **Verificação:** pytest: num repositório de teste sem ADR-009, a `propria` não tem valores, o status fica bloqueado e as outras carteiras têm resultado.
-- **Depende de:** T-27. **Status:** 🔄 base implementada em 2026-12-08 (gate pendente); CA-16.1 coberto por pytest.
+- **Depende de:** T-27. **Status:** ✅ gate aprovado em 2026-12-12. CA-16.1 coberto por pytest. Código: `src/pfl/gold.py`, `src/pfl/gold_io.py`, `src/pfl/carteiras.py`; testes em `tests/test_gold.py` e `tests/test_carteiras.py`.
 
 #### T-32: ADR-009 da carteira `propria`
 - **Entregável:** `docs/adr/ADR-009-carteira-propria.md` com a estratégia, a justificativa e as regras de compra e venda, **escrito ou decidido pela aluna** e aprovado.
@@ -388,7 +388,7 @@
 
 #### T-41: Etapa 7: ATAM, ADRs e matriz de rastreabilidade
 - **Entregável:**
-  - os ADRs ainda não escritos: ADR-001 a ADR-007 e o ADR-010, se ainda faltar;
+  - os ADRs ainda não escritos: ADR-001 a ADR-007 (ADR-008 a ADR-010 já existem);
   - a análise ATAM;
   - a matriz final RF/RNF → T-xx → teste.
 - **Atende:** RNF-16; OBJ-07.

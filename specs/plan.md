@@ -255,7 +255,7 @@ Bucket `tcg` [D] L22. Layout implementado na T-11 [F]:
   2. Mandar a sobra para o caixa, que rende 100% do CDI.
   3. Avançar dia a dia: ativos avaliados por `unidades × market_price × (1 − taxa_venda) × PTAX_compra`; item sem preço no dia usa o último preço observado, com flag de carry-forward [D] P06; caixa acumulado por `∏(1 + taxa_dia/100)` só nos dias úteis [D] L18.
   4. Gerar os 2 cenários (`taxa_venda` 0,15 e 0,0). `dolar` e `cdi` são isentas da taxa.
-- **`cesta_raras` [D] P08:** 10 cartas (pares `productId` + `subTypeName`, excluídos selados e Code Cards) de maior `market_price` em D0; desempate por `productId` e `subTypeName` crescentes, para a escolha ser determinística (RNF-05). R$ 100,00 por carta, unidades inteiras, sobra no caixa, sem rebalanceamento. A regra é registrada no ADR-010 na T-41.
+- **`cesta_raras` [D] P08:** 10 cartas (pares `productId` + `subTypeName`, excluídos selados e Code Cards) de maior `market_price` em D0; desempate por `productId` e `subTypeName` crescentes, para a escolha ser determinística (RNF-05). R$ 100,00 por carta, unidades inteiras, sobra no caixa, sem rebalanceamento. Regra formalizada no [ADR-010](../docs/adr/ADR-010-carteira-cesta-raras.md) em 2026-12-12; em D0 = 04/12, o caixa inicial é R$ 456,109498.
 - A `propria` verifica se existe `docs/adr/ADR-009-*.md` com a linha `**Status:** Aprovado`. Sem ele, gera o status "bloqueada: ADR ausente" (RF-16). Com ele, aplica o ADR-009: cartas prioridade, cota igual truncada no centavo, unidades inteiras, sem rebalanceamento.
 - O `selado` sem booster box válida, ou com preço acima de R$ 1.000, exige o ADR-008 aprovado (mesma verificação). Sem ele, a execução falha com "fallback requer ADR-008" (CA-15.3), o que aconteceu com os dados reais antes do ADR. Com ele, compra o selado elegível de maior valor que caiba em R$ 1.000 em D0.
 - **Caixa e CDI:** a taxa publicada para o dia d remunera de d ao dia seguinte; o caixa em D é `caixa_D0 × ∏(1 + taxa/100)` das taxas de [D0, D). Dia útil sem taxa publicada marca `cdi_pendente`.
@@ -318,6 +318,7 @@ docs/adr/           # ADR-001 ... ADR-010
 - **Encerradas na T-06/T-07** (spec §4.2 e §4.3): L1 a L3, L8 a L10, L12 a L23; H2 (em parte), H11 a H13, H15 a H17 e H22. L21 foi dispensada pela decisão P24 (agendador local).
 - **Fechados em 2026-12-08:** ADR-009 (carteira `propria`) e ADR-008 (fallback do `selado`, RT-13), em docs/adr/.
 - **DuckDB (E04):** instalado em 2026-12-08 com autorização da aluna (duckdb 2.0.1).
+- **Gates da gold (T-23 a T-28, T-30, T-31):** aprovados em 2026-12-12. A simulação roda dentro de `build-gold` (não há subcomando `simulate` separado).
 - **Verificação na T-37:** onde ler os dados das outras coleções (perguntas 3 a 5), tolerante à ausência (RT-12).
 - **Medições e escolhas de implementação, não bloqueantes:** H6, H7, H14 (tolerância proposta 0,01), H18 a H21 e H23.
 

@@ -1480,3 +1480,65 @@ Pare ao final desta resposta e aguarde minha revisão antes de avançar.
 **Commits (sem `git push`), nesta ordem, para o CA-16.2:**
 1. `docs(T-32): registra ADR-008 e ADR-009 das carteiras selado e propria [RF-15] [RF-16]` (só `docs/adr/`);
 2. `feat(T-33): implementa base da gold e simulacao das carteiras [RF-08] [RF-09] [RF-10] [RF-11] [RF-15] [RF-16] [RF-17]`.
+
+---
+
+## Etapa 6: ADR-010 (`cesta_raras`) e gates da base Gold (T-23 a T-28, T-30, T-31)
+
+**Data:** 2026-12-12
+
+**Prompt recebido (literal):**
+
+```text
+[C] Personagem
+Você é um engenheiro de dados sênior atuando em Spec-Driven Development (SDD) no repositório individual do aluno na disciplina Data Collection and Storage (MBA em Engenharia de Dados — Mackenzie, Professor Afonso). Estamos na Etapa 6 (implementação acelerada em blocos coesos e auditáveis) para a coleção ME02: Phantasmal Flames (groupId = 24448, sigla PFL). Não execute comandos destrutivos nem exponha segredos.
+
+[R] Pedido
+Leia AGENTS.md, docs/01_objetivos_negocio.md, docs/fontes.md, specs/spec.md, specs/plan.md, specs/tasks.md, docs/prompts.md e os ADRs em docs/adr/ (considerando os commits c8d05b8 e c52a95b concluídos), e execute em dois passos integrados:
+
+**Passo 1 — Formalização do ADR-010 (cesta_raras) e fechamento dos gates da base Gold (T-23 a T-28, T-30 e T-31):**
+1. Crie docs/adr/ADR-010-carteira-cesta-raras.md formalizando a regra da carteira cesta_raras em D0 = 2026-12-04 (R$ 100,00 em cada uma das 10 cartas elegíveis de maior market_price em D0, sem Code Card, em unidades inteiras, desempate determinístico por productId + subTypeName, sobra em caixa rendendo CDI nos dias úteis, liquidação/taxa conforme regras da turma e publicação no contrato gold_turma/carteira/group_id=24448/carteira.parquet).
+2. Atualize specs/spec.md, specs/plan.md, specs/tasks.md (marcando T-23 a T-28, T-30 e T-31 conforme validados) e docs/prompts.md (incluindo este prompt literal), rode uv run pytest, uv run ruff check . e uv run ruff format --check ., e faça um commit local (SEM git push, sem .env e sem .pfl/) para o ADR-010 e os gates da Gold.
+
+**Passo 2 — Preparação da publicação da Gold/gold_turma e base do dashboard (sem escrita remota no RustFS sem autorização explícita):**
+3. Implemente a geração/validação do artefato gold_turma/carteira/group_id=24448/carteira.parquet localmente (com taxa_venda = 0.15 e suporte a sensibilidade 0.0) e a estrutura inicial do dashboard em Python/Streamlit (lendo via DuckDB, com alternância BRL/USD, imagem, link do TCGplayer e as 5 perguntas), sem publicar remotamente no RustFS neste passo.
+4. Rode uv run pytest, uv run ruff check . e uv run ruff format --check ., registre em docs/prompts.md e PARE ao final aguardando minha revisão antes de commitar o Passo 2 ou autorizar a escrita remota no RustFS.
+
+[E] Exemplos
+- ADR-010 commitado com gates da Gold atualizados, sem .env, sem .pfl/ e sem git push.
+- Artefato gold_turma e estrutura inicial do dashboard testados localmente com pytest e ruff limpo, aguardando revisão antes do commit/publicação remota.
+
+[A] Ajustes
+- Nunca leia, abra ou exiba valores de .env ou credenciais/segredos em código, logs, testes, docs, prompts ou respostas.
+- Nunca apague ou sobrescreva objetos em raw/, não publique remotamente no RustFS neste passo e não execute git push.
+- Pare ao final e aguarde minha revisão antes de commitar o Passo 2 ou avançar.
+
+[T] Tipo de saída
+Responda em português com:
+1. Resumo do commit do Passo 1 (hash, ADR-010, arquivos e status de T-23 a T-28, T-30 e T-31).
+2. Resumo do Passo 2 (estrutura de gold_turma e base do dashboard Streamlit/DuckDB).
+3. Resultado de uv run pytest, uv run ruff check . e uv run ruff format --check . e estado do git status.
+4. Bloco de registro para docs/prompts.md e checklist antes do commit do Passo 2.
+
+[E] Extras
+Pare ao final desta resposta e aguarde minha revisão antes de commitar ou avançar.
+```
+
+**Passo 1 (este registro):**
+- **ADR-010** ([docs/adr/ADR-010-carteira-cesta-raras.md](adr/ADR-010-carteira-cesta-raras.md)) formaliza a regra P08 com os dados reais de D0 = 2026-12-04:
+  - 10 pares de cartas sem selados nem Code Cards, ordenados por `market_price` com desempate por `productId` e `subTypeName`;
+  - R$ 100,00 por par em unidades inteiras;
+  - as 3 Mega Charizard X ex (125, 130 e 109/094) recebem 0 unidades; Wigglytuff 105/094 recebe 3 e as outras 6 recebem 1;
+  - investido R$ 543,890502 e caixa inicial **R$ 456,109498**, rendendo CDI;
+  - publicação no contrato `gold_turma` com `carteira = 'cesta_raras'`.
+- **Ajustes de validação dos gates:**
+  - CA-09.3 pede o BRL nulo "marcado como lacuna": nova coluna `sem_ptax` em `fato_preco_diario` (`gold.py`, `gold_io.py`, teste em `tests/test_gold.py`);
+  - CA-17.2 pela configuração: novo teste do CLI `build-gold` com `SALE_FEE_RATE=0.10` fictício, que também cobre uma execução completa com sucesso.
+- **Gates marcados em `specs/tasks.md`:** T-23, T-24, T-25, T-26, T-27, T-28, T-30 e T-31 ✅. Desvio registrado na T-27: a simulação roda dentro de `build-gold`, sem subcomando `simulate`.
+- **Documentação:** spec (RF-15 e revisão), plano (§4.5 e §6.1) e tasks (T-30 e T-41).
+- **Verificação:** `uv run pytest` → 232 passaram; `uv run ruff check .` → sem erros; `uv run ruff format --check .` → 43 arquivos formatados.
+- `build-gold` local regenerado (só `.pfl/gold/`). A silver local continua a de 08/12, então o DN local é 2026-12-08.
+
+**Gate do Passo 1:** aprovado no próprio prompt (commit autorizado, sem `git push`).
+
+**Commit:** `docs(T-30): formaliza ADR-010 da cesta_raras e fecha gates da gold [RF-08] [RF-09] [RF-10] [RF-11] [RF-15] [RF-16] [RF-17]`

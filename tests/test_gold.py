@@ -104,6 +104,7 @@ def test_preco_brl_pela_ptax_de_venda_com_marca_e_nulo():
     assert sab["market_price_brl"] == D("12") * D("5.0010")
     antes = rows[(date(2026, 12, 3), 1)]
     assert antes["market_price_brl"] is None and antes["ptax_venda"] is None  # CA-09.3
+    assert antes["sem_ptax"] and not rows[(SEX, 1)]["sem_ptax"]  # marcado como lacuna
     assert rows[(SEX, 2)]["market_price_usd"] is None  # NULL nunca vira zero
     assert rows[(SEX, 2)]["market_price_brl"] is None
 

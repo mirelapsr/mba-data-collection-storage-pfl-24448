@@ -230,6 +230,7 @@ def fato_preco_diario(silver: SilverData, market: Market) -> list[dict[str, Any]
                 "data_boletim": p.data_boletim if p else None,
                 "ptax_anterior": bool(p and p.data_boletim < r["data"]),
                 "market_price_brl": usd * p.venda if (p and usd is not None) else None,
+                "sem_ptax": p is None,  # CA-09.3: BRL nulo marcado como lacuna, nunca estimado
                 "chave_raw": r["chave_raw"],
             }
         )

@@ -83,6 +83,7 @@ SCHEMAS: dict[str, pa.Schema] = {
             ("data_boletim", _DATE),
             ("ptax_anterior", _B),
             ("market_price_brl", _MONEY),
+            ("sem_ptax", _B),
             ("chave_raw", _S),
         ]
     ),
